@@ -24,7 +24,7 @@ The app does not modify the user’s Mac broadly. It uses sandbox-friendly scope
 
 ## Goals
 
-- Build a macOS 14 Sonoma or newer SwiftUI app.
+- Build a SwiftUI app for macOS 27.0 or later.
 - Use native Apple/macOS APIs where possible.
 - Use sandbox-friendly scoped filesystem access instead of requiring Full Disk Access.
 - Validate the user-selected SD card volume as real Secure Digital media before allowing writes.
@@ -100,7 +100,7 @@ Detailed user-facing failure behavior is defined in `Workflow.md`. Detailed trus
 ## Platform Standards
 
 - Use Swift 6 and SwiftUI unless project build settings require otherwise.
-- Target macOS 14 Sonoma or newer.
+- Target macOS 27.0 or later.
 - Prefer native Apple/macOS APIs.
 - Use AppKit bridging only where SwiftUI does not provide the required macOS behavior.
 - Route user-facing text through localization resources such as `Localizable.xcstrings`.
