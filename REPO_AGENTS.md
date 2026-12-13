@@ -48,7 +48,8 @@ Settings inspected on 2026-09-25 in `Homebrew Assistant.xcodeproj/project.pbxpro
   (`swiftlang-6.4.0.34.1`). These exact versions are not pinned by the project.
 - Swift language mode: 6.0 (`SWIFT_VERSION`) for all Swift targets.
 - SDK: `SDKROOT = macosx`, with no SDK version pin; the selected macOS SDK is 27.0.
-- Deployment targets: macOS 26.4 for the app and both test targets.
+- Deployment targets: macOS 27.0 for the app and both test targets (raised from
+  26.4 on 2026-12-12; the other settings here are as inspected above).
 
 The selected local tools are a dated snapshot. Existing project settings describe
 current configuration; they do not override the shared latest-stable policy.
