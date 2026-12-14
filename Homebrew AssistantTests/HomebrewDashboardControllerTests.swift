@@ -172,6 +172,37 @@ struct HomebrewDashboardControllerTests {
         #expect(controller.actionState == .readyToSave)
     }
 
+    @Test func reconciledPreparedStateDoesNotReselectExplicitlyDeselectedHomebrew() throws {
+        var reconciledStateStore = HomebrewPreparationStateStore()
+        let payloadURL = URL(fileURLWithPath: "/tmp/hackmii.zip")
+        let extractedURL = URL(fileURLWithPath: "/tmp/extracted/builtIn-hackMii")
+        reconciledStateStore[HomebrewOptionID.builtIn(.hackMii)] = .readyToSave
+        reconciledStateStore.setPreparedPayloadURL(
+            payloadURL,
+            for: HomebrewOptionID.builtIn(.hackMii)
+        )
+        reconciledStateStore.setExtractedPayloadDirectoryURL(
+            extractedURL,
+            for: HomebrewOptionID.builtIn(.hackMii)
+        )
+        let reconciler = FakeHomebrewPreparationStateReconciler(
+            reconciledState: ReconciledHomebrewPreparationState(
+                selectedOptionIDs: [HomebrewOptionID.builtIn(.hackMii)],
+                preparationStateStore: reconciledStateStore
+            )
+        )
+        let controller = HomebrewDashboardController()
+        let hackMiiOption = try requireHackMiiOption(in: controller)
+
+        controller.reconcilePreparedState(using: reconciler)
+        deselect(hackMiiOption, in: controller)
+        controller.reconcilePreparedState(using: reconciler)
+
+        #expect(!controller.isSelected(hackMiiOption))
+        #expect(controller.status(for: hackMiiOption) == .notSelected)
+        #expect(controller.actionState == .nothingSelected)
+    }
+
     @Test func reconciledMissingDownloadResetsRestoredDownloadableHomebrew() throws {
         let controller = HomebrewDashboardController(
             preparationStateStore: preparationStateStore(

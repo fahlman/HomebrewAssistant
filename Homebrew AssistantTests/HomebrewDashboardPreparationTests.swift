@@ -217,15 +217,15 @@ extension HomebrewDashboardControllerTests {
         #expect(controller.actionState == .readyToSave)
     }
 
-    @Test func performSaveMovesReadyToSaveOptionsToSaved() async throws {
+    @Test func performSaveFailsUntilSDCardWriteIsImplemented() async throws {
         let controller = readyToSaveHackMiiController()
         let hackMiiOption = try requireHackMiiOption(in: controller)
 
         select(hackMiiOption, in: controller)
         await controller.perform(.save)
 
-        #expect(controller.status(for: hackMiiOption) == .saved)
-        #expect(controller.actionState == .complete)
+        #expect(controller.status(for: hackMiiOption) == .failed(message: "Saving to the selected SD card is not implemented yet."))
+        #expect(controller.actionState == .failed)
     }
 
     @Test func preparationActionsRecordObservableStartProgressAndCompletionTransitions() async throws {
@@ -270,7 +270,7 @@ extension HomebrewDashboardControllerTests {
         let actionState = controller.actionState
 
         #expect(visibleSources == expectedSources)
-        #expect(hackMiiStatus == .saved)
-        #expect(actionState == .complete)
+        #expect(hackMiiStatus == .failed(message: "Saving to the selected SD card is not implemented yet."))
+        #expect(actionState == .failed)
     }
 }

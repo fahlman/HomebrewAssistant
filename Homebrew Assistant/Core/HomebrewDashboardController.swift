@@ -32,6 +32,7 @@ final class HomebrewDashboardController: ObservableObject {
     private let builtInHomebrewCatalog: BuiltInHomebrewCatalog
     private let diagnosticsStore: HomebrewPreparationDiagnosticsStore
     private let preparationExecutor: any HomebrewPreparationExecutor
+    private var suppressedReconciledOptionIDs: Set<HomebrewOption.ID>
 
     init(
         builtInHomebrewCatalog: BuiltInHomebrewCatalog? = nil,
@@ -61,6 +62,7 @@ final class HomebrewDashboardController: ObservableObject {
         )
         self.actionState = .nothingSelected
         self.preparationTransitions = []
+        self.suppressedReconciledOptionIDs = []
         synchronizeActionState()
     }
 
@@ -159,6 +161,10 @@ final class HomebrewDashboardController: ObservableObject {
         applyCleanupActions(reconciledState.cleanupActions)
 
         for option in availableOptions where reconciledOptionIDs.contains(option.id) {
+            guard !suppressedReconciledOptionIDs.contains(option.id) else {
+                continue
+            }
+
             selectedOptionIDs.insert(option.id)
             setPreparationStatus(
                 reconciledState.preparationStateStore[option.id],
@@ -293,6 +299,7 @@ final class HomebrewDashboardController: ObservableObject {
         if isSelected {
             guard !selectedOptionIDs.contains(option.id) else { return }
 
+            suppressedReconciledOptionIDs.remove(option.id)
             selectedOptionIDs.insert(option.id)
 
             let storedStatus = preparationStateStore[option.id]
@@ -315,6 +322,7 @@ final class HomebrewDashboardController: ObservableObject {
 
             clearPreparationStatus(for: option, reason: .deselected)
             selectedOptionIDs.remove(option.id)
+            suppressedReconciledOptionIDs.insert(option.id)
         }
 
         synchronizeActionState()
