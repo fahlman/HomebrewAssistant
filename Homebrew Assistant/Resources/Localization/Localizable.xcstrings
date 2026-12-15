@@ -166,18 +166,6 @@
         }
       }
     },
-    "chooseHomebrew.save.button" : {
-      "comment" : "Button title for saving selected homebrew files to the SD card.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save"
-          }
-        }
-      }
-    },
     "chooseHomebrew.import.failed" : {
       "localizations" : {
         "en" : {
@@ -208,13 +196,123 @@
         }
       }
     },
-    "chooseHomebrew.save.notImplemented" : {
-      "comment" : "Failure explanation shown after Save, while writing to the SD card is not built yet.",
+    "chooseHomebrew.review.button" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saving to the selected SD card is not implemented yet."
+            "value" : "Review Files…"
+          }
+        }
+      }
+    },
+    "chooseHomebrew.review.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review Prepared Files"
+          }
+        }
+      }
+    },
+    "chooseHomebrew.review.available" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available"
+          }
+        }
+      }
+    },
+    "chooseHomebrew.review.capacity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capacity"
+          }
+        }
+      }
+    },
+    "chooseHomebrew.review.files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files"
+          }
+        }
+      }
+    },
+    "chooseHomebrew.review.size" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total file size"
+          }
+        }
+      }
+    },
+    "chooseHomebrew.review.spaceWarning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The prepared files exceed the available space on this card."
+          }
+        }
+      }
+    },
+    "chooseHomebrew.review.readOnly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This preview shows staged files. Saving to the SD card is unavailable in this build."
+          }
+        }
+      }
+    },
+    "chooseHomebrew.review.close" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
+    "chooseHomebrew.review.unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to review files"
+          }
+        }
+      }
+    },
+    "chooseHomebrew.review.reselect" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app could not confirm the same SD card and prepared files. Check the card selection and prepare the files again."
           }
         }
       }
@@ -377,12 +475,12 @@
       }
     },
     "chooseHomebrew.status.readyToSave" : {
-      "comment" : "Status shown on a selected homebrew card when the homebrew option is ready to be saved to the SD card.",
+      "comment" : "Status shown when the prepared files can be reviewed.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ready to save"
+            "value" : "Ready to review"
           }
         }
       }

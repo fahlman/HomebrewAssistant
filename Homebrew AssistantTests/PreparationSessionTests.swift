@@ -67,8 +67,8 @@ extension HomebrewDashboardControllerTests {
         let result = try await StagedHomebrewArchiveExtractor().extractArchive(
             in: attempt, for: HomebrewOption(definition: WilbrandHomebrewDefinition.definition)
         )
-        #expect(result.files == ["private/wii/title/HAEA/content.bin"])
-        let bytes = try Data(contentsOf: result.attempt.output.appending(path: result.files[0]))
+        #expect(result.files.map(\.path) == ["private/wii/title/HAEA/content.bin"])
+        let bytes = try Data(contentsOf: result.attempt.output.appending(path: result.files[0].path))
         #expect(bytes == Data("message".utf8))
     }
 
@@ -138,7 +138,7 @@ extension HomebrewDashboardControllerTests {
             let option = HomebrewOption(definition: definition)
             if name == "boot.elf" {
                 let result = try await reader.extractArchive(in: attempt, for: option)
-                #expect(result.files == ["boot.elf"])
+                #expect(result.files == [PreparedFile(path: "boot.elf", byteCount: 7)])
             } else {
                 await #expect(throws: CocoaError.self) {
                     try await reader.extractArchive(in: attempt, for: option)

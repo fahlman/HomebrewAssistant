@@ -26,6 +26,10 @@ final class WorkflowSessionController: ObservableObject {
 
     @Published private(set) var bottomBarState: WorkflowBottomBarState
 
+    @Published var fileReview: PreparedFileReview?
+    @Published var reviewUnavailable = false
+
+    private var updatingReadiness = false
     private var previousVolume: DiskVolumeMetadata?
     private var cancellables: Set<AnyCancellable> = []
 
@@ -38,12 +42,31 @@ final class WorkflowSessionController: ObservableObject {
         self.sdSelectionController = sdSelectionController
         self.homebrewDashboardController = homebrewDashboardController ?? HomebrewDashboardController()
         self.bottomBarState = .initial
+        self.homebrewDashboardController.onReview = { [weak self] in self?.reviewPreparedFiles() }
+        self.homebrewDashboardController.$selectedOptionIDs
+            .dropFirst()
+            .sink { [weak self] _ in self?.fileReview = nil }
+            .store(in: &cancellables)
         bindSelectedStepDisplayChanges()
         bindHomebrewDashboardActionBottomBarChanges()
         bindSDSelectionReadinessToWorkflowState()
         bindSDSelectionActionBottomBarChanges()
         synchronizeWorkflowStepStates()
         synchronizeBottomBarState()
+    }
+
+    private func reviewPreparedFiles() {
+        guard coordinator.selectedItem == .fixed(.chooseItems),
+              homebrewDashboardController.actionState == .readyToSave else { return }
+        sdSelectionController.revalidateSelectedVolume()
+        // Revalidation clears preparation if the volume disappears or changes.
+        guard case .ready(let volume) = sdSelectionController.readiness,
+              volume.volumeUUID?.isEmpty == false,
+              let groups = homebrewDashboardController.preparedGroups else {
+            reviewUnavailable = true
+            return
+        }
+        fileReview = PreparedFileReview(volume: volume, groups: groups)
     }
 
     func goBack() {
@@ -55,7 +78,8 @@ final class WorkflowSessionController: ObservableObject {
     }
 
     private func handleSelectedStepChange(to selectedItem: WorkflowItem?) {
-        if selectedItem == .fixed(.sdCardSelection) {
+        fileReview = nil
+        if selectedItem == .fixed(.sdCardSelection), !updatingReadiness {
             sdSelectionController.revalidateSelectedVolume()
         }
 
@@ -77,6 +101,7 @@ final class WorkflowSessionController: ObservableObject {
         homebrewDashboardController.$actionState
             .dropFirst()
             .sink { [weak self] actionState in
+                self?.fileReview = nil
                 self?.updateChooseHomebrewState(for: actionState)
                 self?.synchronizeBottomBarState(dashboardActionState: actionState)
             }
@@ -139,6 +164,11 @@ final class WorkflowSessionController: ObservableObject {
     }
 
     private func updateSDCardSelectionState(for readiness: SDCardReadiness?) {
+        // A failed check can navigate back to selection during the readiness
+        // notification. Do not start a second check from that navigation.
+        updatingReadiness = true
+        defer { updatingReadiness = false }
+        fileReview = nil
         let current: DiskVolumeMetadata?
         if case .ready(let metadata) = readiness { current = metadata } else { current = nil }
         if let previousVolume,

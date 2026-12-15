@@ -204,23 +204,6 @@ struct WorkflowSessionControllerTests {
         #expect(sessionController.bottomBarState.configuration.defaultAction == nil)
     }
 
-    @Test func saveFailureDoesNotCompleteChooseHomebrewStep() async {
-        let sessionController = makeSessionControllerWithReadyToSaveHackMii()
-        let hackMiiOption = sessionController.homebrewDashboardController.visibleOptions.first { option in
-            option.source == .builtIn(.hackMii)
-        }
-
-        #expect(hackMiiOption != nil)
-        guard let hackMiiOption else { return }
-
-        sessionController.homebrewDashboardController.setOption(hackMiiOption, isSelected: true)
-        await sessionController.homebrewDashboardController.perform(.save)
-
-        #expect(sessionController.homebrewDashboardController.actionState == .failed)
-        #expect(!sessionController.coordinator.isCompleted(.fixed(.chooseItems)))
-        #expect(sessionController.coordinator.state(for: .fixed(.chooseItems)).status == .failed)
-    }
-
     @Test func failedHomebrewPreparationMarksChooseHomebrewStepFailed() async {
         let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
         let sessionController = makeSessionController(
@@ -267,63 +250,91 @@ struct WorkflowSessionControllerTests {
         #expect(sessionController.bottomBarState.configuration.contextualActions.isEmpty)
     }
 
-    @Test func failedSaveClearsDashboardBottomBarActions() async {
-        let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
-        let sessionController = makeSessionController(
-            metadata: readySecureDigitalMetadata(for: volumeURL),
-            homebrewDashboardController: readyToSaveHackMiiController()
-        )
-        let hackMiiOption = sessionController.homebrewDashboardController.visibleOptions.first { option in
-            option.source == .builtIn(.hackMii)
-        }
+    @Test func reviewRefreshesCapacityAndPreservesPreparation() throws {
+        let provider = MutableDiskMetadataProvider(metadata: reviewCard())
+        let session = try readyReviewSession(provider)
+        let action = try #require(session.bottomBarState.configuration.contextualActions.first)
+        #expect(action.titleKey == "chooseHomebrew.review.button")
+        #expect(session.bottomBarState.configuration.defaultAction == nil)
 
-        #expect(hackMiiOption != nil)
-        guard let hackMiiOption else { return }
+        provider.metadata = reviewCard(available: 6)
+        action.perform()
+        let review = try #require(session.fileReview)
+        #expect(review.volume.availableCapacityBytes == 6)
+        #expect(review.totalBytes == 7)
+        #expect(review.fileCount == 1)
+        #expect(review.exceedsAvailableSpace)
+        #expect(!session.coordinator.isCompleted(.fixed(.chooseItems)))
+        #expect(!session.bottomBarState.canGoForward)
 
-        sessionController.sdSelectionController.handleVolumeSelection(.success([volumeURL]))
-        sessionController.goForward()
-        sessionController.homebrewDashboardController.setOption(hackMiiOption, isSelected: true)
-        await sessionController.homebrewDashboardController.perform(.save)
-
-        #expect(!sessionController.bottomBarState.canGoForward)
-        #expect(sessionController.bottomBarState.configuration.contextualActions.isEmpty)
-        #expect(sessionController.bottomBarState.configuration.defaultAction == nil)
+        session.fileReview = nil
+        #expect(session.homebrewDashboardController.actionState == .readyToSave)
+        provider.metadata = reviewCard(available: 7)
+        action.perform()
+        #expect(session.fileReview?.exceedsAvailableSpace == false)
+        #expect(session.fileReview?.id != review.id)
+        let dashboard = session.homebrewDashboardController
+        let option = try #require(dashboard.visibleOptions.first { $0.source == .builtIn(.hackMii) })
+        dashboard.setOption(option, isSelected: false)
+        #expect(session.fileReview == nil)
+        action.perform()
+        #expect(session.fileReview == nil)
+        #expect(session.bottomBarState.configuration.contextualActions.isEmpty)
     }
 
-    @Test func changingFailedHomebrewSelectionKeepsChooseHomebrewIncomplete() async {
-        let sessionController = makeSessionControllerWithReadyToSaveHackMii()
-        let hackMiiOption = sessionController.homebrewDashboardController.visibleOptions.first { option in
-            option.source == .builtIn(.hackMii)
+    @Test func reviewRejectsMissingOrReplacedCard() throws {
+        for replacement in [nil, reviewCard(id: "another"), reviewCard(id: nil)] {
+            let provider = MutableDiskMetadataProvider(metadata: reviewCard())
+            let session = try readyReviewSession(provider)
+            let action = try #require(session.bottomBarState.configuration.contextualActions.first)
+            provider.metadata = replacement
+            action.perform()
+            #expect(session.fileReview == nil)
+            #expect(session.reviewUnavailable)
+            #expect(session.homebrewDashboardController.actionState == .nothingSelected)
+            #expect(!session.coordinator.isCompleted(.fixed(.chooseItems)))
+            if replacement == nil {
+                #expect(session.coordinator.selectedItem == .fixed(.sdCardSelection))
+            }
         }
-        let wilbrandOption = sessionController.homebrewDashboardController.visibleOptions.first { option in
-            option.source == .builtIn(.wilbrand)
-        }
+    }
 
-        #expect(hackMiiOption != nil)
-        #expect(wilbrandOption != nil)
-        guard let hackMiiOption, let wilbrandOption else { return }
+    @Test func changingVolumeDismissesOpenReview() throws {
+        let provider = MutableDiskMetadataProvider(metadata: reviewCard())
+        let session = try readyReviewSession(provider)
+        let action = try #require(session.bottomBarState.configuration.contextualActions.first)
+        action.perform()
+        #expect(session.fileReview != nil)
+        provider.metadata = reviewCard(id: "replacement")
+        session.sdSelectionController.revalidateSelectedVolume()
+        #expect(session.fileReview == nil)
+        #expect(session.homebrewDashboardController.preparedGroups == nil)
+    }
 
-        sessionController.homebrewDashboardController.setOption(hackMiiOption, isSelected: true)
-        await sessionController.homebrewDashboardController.perform(.save)
-        #expect(!sessionController.coordinator.isCompleted(.fixed(.chooseItems)))
+    private func reviewCard(id: String? = "card", available: Int64 = 100) -> DiskVolumeMetadata {
+        DiskVolumeMetadata(
+            volumeURL: URL(fileURLWithPath: "/Volumes/TestSD"), volumeUUID: id,
+            protocolName: "Secure Digital", fileSystemType: "msdos",
+            totalCapacityBytes: 100, availableCapacityBytes: available,
+            isWritable: true, isRemovable: true, isInternal: false
+        )
+    }
 
-        sessionController.homebrewDashboardController.setOption(wilbrandOption, isSelected: true)
-
-        #expect(sessionController.homebrewDashboardController.actionState == .needsSetup(optionName: "Wilbrand"))
-        #expect(!sessionController.coordinator.isCompleted(.fixed(.chooseItems)))
+    private func readyReviewSession(_ provider: MutableDiskMetadataProvider) throws -> WorkflowSessionController {
+        let dashboard = readyToSaveHackMiiController()
+        let session = makeSessionController(metadataProvider: provider, homebrewDashboardController: dashboard)
+        let volume = try #require(provider.metadata)
+        session.sdSelectionController.handleVolumeSelection(.success([volume.volumeURL]))
+        session.goForward()
+        let option = try #require(dashboard.visibleOptions.first { $0.source == .builtIn(.hackMii) })
+        dashboard.setOption(option, isSelected: true)
+        return session
     }
 
     private func makeSessionControllerWithDownloadableHackMii() -> WorkflowSessionController {
         makeSessionController(
             metadataProvider: MutableDiskMetadataProvider(metadata: nil),
             homebrewDashboardController: downloadableHackMiiController()
-        )
-    }
-
-    private func makeSessionControllerWithReadyToSaveHackMii() -> WorkflowSessionController {
-        makeSessionController(
-            metadataProvider: MutableDiskMetadataProvider(metadata: nil),
-            homebrewDashboardController: readyToSaveHackMiiController()
         )
     }
 

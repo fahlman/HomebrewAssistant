@@ -35,6 +35,14 @@ struct ContentView: View {
                 )
             }
         }
+        .sheet(item: $sessionController.fileReview) { review in
+            PreparedFileReviewView(review: review)
+        }
+        .alert(String(localized: "chooseHomebrew.review.unavailable"), isPresented: $sessionController.reviewUnavailable) {
+            Button(String(localized: "chooseHomebrew.review.close"), role: .cancel) {}
+        } message: {
+            Text(String(localized: "chooseHomebrew.review.reselect"))
+        }
         .onDisappear {
             sessionController.homebrewDashboardController.endSession()
             sessionController.sdSelectionController.reset()

@@ -150,18 +150,6 @@ extension HomebrewDashboardControllerTests {
         #expect(controller.actionState == .readyToSave)
     }
 
-    @Test func performSaveFailsUntilSDCardWriteIsImplemented() async throws {
-        let controller = readyToSaveHackMiiController()
-        let hackMiiOption = try requireHackMiiOption(in: controller)
-
-        select(hackMiiOption, in: controller)
-        await controller.perform(.save)
-
-        #expect(controller.status(for: hackMiiOption) == .failed(message: String(localized: "chooseHomebrew.save.notImplemented")))
-        #expect(controller.preparationTransitions.last?.reason == .saveFailed)
-        #expect(controller.actionState == .failed)
-    }
-
     @Test func preparationActionsRecordObservableStartProgressAndCompletionTransitions() async throws {
         let controller = downloadableHackMiiController()
         let hackMiiOption = try requireHackMiiOption(in: controller)
@@ -190,7 +178,7 @@ extension HomebrewDashboardControllerTests {
         #expect(recordedDownloadCompletion)
     }
 
-    @Test func hiddenFailureBlocksSavingTheReadySubset() async throws {
+    @Test func hiddenFailureBlocksReviewingTheReadySubset() throws {
         var store = HomebrewPreparationStateStore()
         store.seed(.readyToSave, for: .builtIn(.hackMii))
         store.seed(.failed(message: "Failed to prepare"), for: .builtIn(.wilbrand))
@@ -203,9 +191,8 @@ extension HomebrewDashboardControllerTests {
 
         #expect(controller.actionState == .failed)
         #expect(controller.hiddenFailureMessages == ["Failed to prepare"])
-        let transitions = controller.preparationTransitions
-        await controller.perform(.save)
-        #expect(controller.preparationTransitions == transitions)
+        #expect(controller.preparedGroups == nil)
+        #expect(controller.bottomBarConfiguration.contextualActions.isEmpty)
         #expect(controller.status(for: ready) == .readyToSave)
 
         deselect(failed, in: controller)
@@ -213,24 +200,27 @@ extension HomebrewDashboardControllerTests {
         #expect(controller.hiddenFailureMessages.isEmpty)
     }
 
-    @Test func performSaveUpdatesHiddenSelectedOptions() async throws {
+    @Test func reviewIncludesHiddenSelectedOptions() throws {
         let controller = readyToSaveHackMiiController()
         let hackMiiOption = try requireHackMiiOption(in: controller)
 
         select(hackMiiOption, in: controller)
         controller.selectedCategoryFilter = .category(.exploits)
-        await controller.perform(.save)
+        #expect(controller.visibleOptions.isEmpty)
+        #expect(controller.preparedGroups?.map(\.id) == [hackMiiOption.id])
+        #expect(controller.status(for: hackMiiOption) == .readyToSave)
+        #expect(controller.actionState == .readyToSave)
+    }
 
-        let visibleSources = controller.visibleOptions.map(\.source)
-        let expectedSources: [HomebrewOption.Source] = []
-        let hackMiiStatus = controller.status(for: hackMiiOption)
-        let actionState = controller.actionState
-
-        #expect(visibleSources == expectedSources)
-        #expect(hackMiiStatus == .failed(message: String(localized: "chooseHomebrew.save.notImplemented")))
-        #expect(actionState == .failed)
+    @Test func hiddenPreparationFailureIsExplained() throws {
+        var store = HomebrewPreparationStateStore()
+        store.seed(.failed(message: "Failed"), for: .builtIn(.hackMii))
+        let controller = HomebrewDashboardController(preparationStateStore: store)
+        let hackMiiOption = try requireHackMiiOption(in: controller)
+        select(hackMiiOption, in: controller)
+        controller.selectedCategoryFilter = .category(.exploits)
         // The hidden card can't explain the failure, so the dashboard does.
-        #expect(controller.hiddenFailureMessages == [String(localized: "chooseHomebrew.save.notImplemented")])
+        #expect(controller.hiddenFailureMessages == ["Failed"])
         #expect(controller.selectedCategoryFilter == .category(.exploits))
 
         controller.selectedCategoryFilter = .all
@@ -241,10 +231,10 @@ extension HomebrewDashboardControllerTests {
         #expect(controller.hiddenFailureMessages.isEmpty)
     }
 
-    @Test func hiddenSaveFailuresAreExplainedOnce() async throws {
+    @Test func hiddenPreparationFailuresAreExplainedOnce() {
         var preparationStateStore = HomebrewPreparationStateStore()
-        preparationStateStore.seed(.readyToSave, for: .publicRecipe("setup-one"))
-        preparationStateStore.seed(.readyToSave, for: .publicRecipe("setup-two"))
+        preparationStateStore.seed(.failed(message: "Failed"), for: .publicRecipe("setup-one"))
+        preparationStateStore.seed(.failed(message: "Failed"), for: .publicRecipe("setup-two"))
         let controller = HomebrewDashboardController(
             builtInHomebrewCatalog: catalogWithTwoSetupRequiredPublicRecipes(),
             preparationStateStore: preparationStateStore
@@ -255,9 +245,8 @@ extension HomebrewDashboardControllerTests {
         }
 
         controller.selectedCategoryFilter = .category(.installers)
-        await controller.perform(.save)
 
-        #expect(controller.hiddenFailureMessages == [String(localized: "chooseHomebrew.save.notImplemented")])
+        #expect(controller.hiddenFailureMessages == ["Failed"])
 
         // One visible card now shows the message, so it isn't repeated above.
         controller.selectedCategoryFilter = .category(.exploits)

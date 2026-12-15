@@ -48,5 +48,10 @@ nonisolated final class PreparationAttempt: Sendable {
 
 nonisolated struct PreparedHomebrew: Sendable {
     let attempt: PreparationAttempt
-    let files: [String]
+    let files: [PreparedFile]
+}
+
+nonisolated struct PreparedFile: Equatable, Sendable {
+    let path: String
+    let byteCount: Int64
 }

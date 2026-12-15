@@ -268,15 +268,15 @@ struct HomebrewDashboardControllerTests {
         )
     }
 
-    @Test func readyToSaveBottomBarUsesSaveAction() {
+    @Test func preparedItemsOfferReview() {
         let configuration = HomebrewDashboardActionState.readyToSave.bottomBarConfiguration(
             controller: HomebrewDashboardController()
         )
 
         expectSingleContextualAction(
             configuration,
-            titleKey: HomebrewPreparationAction.save.titleKey,
-            systemImageName: HomebrewPreparationAction.save.systemImageName
+            titleKey: "chooseHomebrew.review.button",
+            systemImageName: "doc.text.magnifyingglass"
         )
     }
 

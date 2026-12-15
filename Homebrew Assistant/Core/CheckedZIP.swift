@@ -7,6 +7,7 @@ nonisolated struct CheckedZIP {
     struct File {
         fileprivate let entry: Entry
         let path: String
+        let byteCount: Int64
     }
 
     private let archive: Archive
@@ -30,7 +31,7 @@ nonisolated struct CheckedZIP {
                 throw CocoaError(.fileReadTooLarge)
             }
             remaining -= size
-            files.append(File(entry: entry, path: path))
+            files.append(File(entry: entry, path: path, byteCount: Int64(size)))
         }
         guard files.contains(where: { Self.isRequiredFile($0, for: kind) }) else {
             throw CocoaError(.fileReadCorruptFile)

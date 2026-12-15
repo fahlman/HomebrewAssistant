@@ -5,7 +5,7 @@
 //  Purpose: Defines dashboard preparation action intents and execution seams for
 //  selected homebrew.
 //  Owns: Preparation action identity, bottom-bar button metadata for setup,
-//  download, and save intents, executor protocol, default immediate executor,
+//  and download intents, executor protocol, default immediate executor,
 //  and executor-produced status updates.
 //  Does not own: Dashboard action-state derivation, preparation status storage,
 //  browser launching, real download execution, verification, staging, SD card
@@ -19,7 +19,6 @@ enum HomebrewPreparationAction: Equatable {
     case setUp(optionName: String?)
     case chooseGeneratedArchive
     case download
-    case save
 
     var titleKey: String {
         switch self {
@@ -29,8 +28,6 @@ enum HomebrewPreparationAction: Equatable {
             "chooseHomebrew.chooseGeneratedArchive.button"
         case .download:
             "chooseHomebrew.download.button"
-        case .save:
-            "chooseHomebrew.save.button"
         }
     }
 
@@ -38,7 +35,7 @@ enum HomebrewPreparationAction: Equatable {
         switch self {
         case .setUp(let optionName):
             optionName.map { [$0] } ?? []
-        case .chooseGeneratedArchive, .download, .save:
+        case .chooseGeneratedArchive, .download:
             []
         }
     }
@@ -51,8 +48,6 @@ enum HomebrewPreparationAction: Equatable {
             "doc.badge.plus"
         case .download:
             "arrow.down.circle"
-        case .save:
-            "square.and.arrow.down"
         }
     }
 }
@@ -107,9 +102,6 @@ struct ImmediateHomebrewPreparationExecutor: HomebrewPreparationExecutor {
             update(.status(.generatedArchiveRequired, .browserOpened))
         case .chooseGeneratedArchive, .download:
             await prepare(option, importing: action == .chooseGeneratedArchive, update: update)
-        case .save:
-            update(.status(.saving(progress: 0), .saveStarted))
-            update(.status(.failed(message: String(localized: "chooseHomebrew.save.notImplemented")), .saveFailed))
         }
     }
 

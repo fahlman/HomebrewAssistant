@@ -263,7 +263,7 @@ struct ThrowingHomebrewPayloadDownloader: HomebrewPayloadDownloading {
 
 struct FakeHomebrewArchiveExtractor: HomebrewArchiveExtracting {
     func extractArchive(in attempt: PreparationAttempt, for option: HomebrewOption) async throws -> PreparedHomebrew {
-        PreparedHomebrew(attempt: attempt, files: ["fixture"])
+        PreparedHomebrew(attempt: attempt, files: [PreparedFile(path: "fixture", byteCount: 7)])
     }
 }
 
@@ -275,7 +275,7 @@ extension HomebrewPreparationStateStore {
             return
         }
         do {
-            publish(PreparedHomebrew(attempt: try PreparationAttempt(), files: ["fixture"]), for: id)
+            publish(PreparedHomebrew(attempt: try PreparationAttempt(), files: [PreparedFile(path: "fixture", byteCount: 7)]), for: id)
         } catch {
             Issue.record(error)
         }

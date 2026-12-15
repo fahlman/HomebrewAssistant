@@ -323,9 +323,9 @@ The app must never silently continue after a trust, validation, extraction, writ
 
 ### Current Limit
 
-Save stays unavailable if any selected item failed, including one hidden by the category filter. Deselecting the failed item leaves the other prepared files available.
+Review Files opens a read-only summary when every selected item has a prepared result. The summary includes filtered-out items, the card name and mount point, refreshed capacity and available space, and staged paths and byte counts grouped by item. It warns when file contents alone exceed available space. These sizes exclude filesystem overhead. Closing the summary preserves preparation. Changing the card or selection invalidates the summary.
 
-Writing to the SD card is not built yet ([issue #80](https://github.com/fahlman/HomebrewAssistant/issues/80)). Until it is, Save writes nothing: the selected homebrew is marked failed with an explanation, and Choose Homebrew stays incomplete. If the category filter hides the failed cards, the explanation appears above the list.
+Writing to the SD card is not built yet ([issue #80](https://github.com/fahlman/HomebrewAssistant/issues/80)). Review Files shows the staged inventory only. It does not check destination conflicts, authorize writes or mark Choose Homebrew complete.
 
 ## Safety Principles
 

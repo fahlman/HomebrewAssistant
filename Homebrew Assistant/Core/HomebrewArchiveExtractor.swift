@@ -33,7 +33,8 @@ nonisolated struct StagedHomebrewArchiveExtractor: HomebrewArchiveExtracting {
             try extract(file, from: zip, to: target)
         }
         try Task.checkCancellation()
-        return PreparedHomebrew(attempt: attempt, files: zip.files.map(\.path))
+        let files = zip.files.map { PreparedFile(path: $0.path, byteCount: $0.byteCount) }
+        return PreparedHomebrew(attempt: attempt, files: files)
     }
 
     private func extract(_ file: CheckedZIP.File, from zip: CheckedZIP, to target: URL) throws {

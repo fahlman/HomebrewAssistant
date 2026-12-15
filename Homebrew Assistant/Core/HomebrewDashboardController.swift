@@ -30,6 +30,20 @@ final class HomebrewDashboardController: ObservableObject {
     @Published private(set) var actionState: HomebrewDashboardActionState
     @Published private(set) var preparationTransitions: [HomebrewPreparationStateTransition]
 
+    var onReview: (() -> Void)?
+
+    var preparedGroups: [PreparedFileReview.Group]? {
+        guard actionState == .readyToSave else { return nil }
+        var groups: [PreparedFileReview.Group] = []
+        for option in selectedOptions {
+            guard let result = preparationStateStore.prepared(for: option.id), !result.files.isEmpty else {
+                return nil
+            }
+            groups.append(.init(id: option.id, name: option.name, files: result.files))
+        }
+        return groups.isEmpty ? nil : groups
+    }
+
     private let builtInHomebrewCatalog: BuiltInHomebrewCatalog
     private let diagnosticsStore: HomebrewPreparationDiagnosticsStore
     private let preparationExecutor: any HomebrewPreparationExecutor
@@ -138,7 +152,7 @@ final class HomebrewDashboardController: ObservableObject {
             return .readyToDownload
         }
 
-        // Saving applies to the whole selection, including filtered-out cards.
+        // Review applies to the whole selection, including filtered-out cards.
         if selectedPreparationStates.containsFailure {
             return .failed
         }
@@ -167,7 +181,7 @@ final class HomebrewDashboardController: ObservableObject {
         let options = selectedOptions.filter { option in
             switch (action, status(for: option)) {
             case (.setUp, .setupRequired), (.chooseGeneratedArchive, .generatedArchiveRequired),
-                 (.download, .readyToDownload), (.save, .readyToSave): true
+                 (.download, .readyToDownload): true
             default: false
             }
         }
