@@ -18,7 +18,12 @@ final class HomebrewAssistantUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
 
-        XCTAssertTrue(app.buttons["bottom.quit"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["bottom.next"].exists)
+        let window = app.windows.firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 5), "No workflow window opened")
+        XCTAssertTrue(window.buttons["bottom.quit"].exists)
+        XCTAssertTrue(window.buttons["bottom.contextual.sdSelection.chooseSDCard.button"].exists)
+        let next = window.buttons["bottom.next"]
+        XCTAssertTrue(next.exists)
+        XCTAssertFalse(next.isEnabled)
     }
 }

@@ -16,13 +16,7 @@
 internal import SwiftUI
 
 struct ContentView: View {
-    @StateObject private var sessionController: WorkflowSessionController
-
-    init(
-        sessionController: WorkflowSessionController = WorkflowSessionController()
-    ) {
-        _sessionController = StateObject(wrappedValue: sessionController)
-    }
+    @StateObject private var sessionController = WorkflowSessionController()
 
     var body: some View {
         NavigationSplitView {

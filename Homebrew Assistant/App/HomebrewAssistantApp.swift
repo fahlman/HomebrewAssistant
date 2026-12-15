@@ -15,10 +15,10 @@ internal import SwiftUI
 struct HomebrewAssistantApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView(
-                sessionController: WorkflowSessionController()
-            )
+            ContentView()
         }
+        .restorationBehavior(.disabled)
+        .defaultLaunchBehavior(.presented)
         .windowStyle(.hiddenTitleBar)
     }
 }
