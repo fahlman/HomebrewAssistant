@@ -25,7 +25,7 @@ import Foundation
 final class HomebrewDashboardController: ObservableObject {
     @Published var selectedCategoryFilter: HomebrewCategoryFilter = .all
     @Published var selectedSortMode: HomebrewSortMode = .category
-    @Published private var selectedOptionIDs: Set<HomebrewOption.ID>
+    @Published private(set) var selectedOptionIDs: Set<HomebrewOption.ID>
     @Published private var preparationStateStore: HomebrewPreparationStateStore
     @Published private(set) var actionState: HomebrewDashboardActionState
     @Published private(set) var preparationTransitions: [HomebrewPreparationStateTransition]
