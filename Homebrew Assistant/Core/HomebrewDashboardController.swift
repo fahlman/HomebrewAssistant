@@ -138,12 +138,13 @@ final class HomebrewDashboardController: ObservableObject {
             return .readyToDownload
         }
 
-        if selectedPreparationStates.contains(.readyToSave) {
-            return .readyToSave
-        }
-
+        // Saving applies to the whole selection, including filtered-out cards.
         if selectedPreparationStates.containsFailure {
             return .failed
+        }
+
+        if selectedPreparationStates.contains(.readyToSave) {
+            return .readyToSave
         }
 
         return .complete

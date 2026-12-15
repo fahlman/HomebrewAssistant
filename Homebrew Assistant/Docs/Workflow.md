@@ -323,6 +323,8 @@ The app must never silently continue after a trust, validation, extraction, writ
 
 ### Current Limit
 
+Save stays unavailable if any selected item failed, including one hidden by the category filter. Deselecting the failed item leaves the other prepared files available.
+
 Writing to the SD card is not built yet ([issue #80](https://github.com/fahlman/HomebrewAssistant/issues/80)). Until it is, Save writes nothing: the selected homebrew is marked failed with an explanation, and Choose Homebrew stays incomplete. If the category filter hides the failed cards, the explanation appears above the list.
 
 ## Safety Principles

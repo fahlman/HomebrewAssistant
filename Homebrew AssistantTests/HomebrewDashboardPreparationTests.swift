@@ -190,6 +190,29 @@ extension HomebrewDashboardControllerTests {
         #expect(recordedDownloadCompletion)
     }
 
+    @Test func hiddenFailureBlocksSavingTheReadySubset() async throws {
+        var store = HomebrewPreparationStateStore()
+        store.seed(.readyToSave, for: .builtIn(.hackMii))
+        store.seed(.failed(message: "Failed to prepare"), for: .builtIn(.wilbrand))
+        let controller = HomebrewDashboardController(preparationStateStore: store)
+        let ready = try requireHackMiiOption(in: controller)
+        let failed = try requireWilbrandOption(in: controller)
+        select(ready, in: controller)
+        select(failed, in: controller)
+        controller.selectedCategoryFilter = .category(.installers)
+
+        #expect(controller.actionState == .failed)
+        #expect(controller.hiddenFailureMessages == ["Failed to prepare"])
+        let transitions = controller.preparationTransitions
+        await controller.perform(.save)
+        #expect(controller.preparationTransitions == transitions)
+        #expect(controller.status(for: ready) == .readyToSave)
+
+        deselect(failed, in: controller)
+        #expect(controller.actionState == .readyToSave)
+        #expect(controller.hiddenFailureMessages.isEmpty)
+    }
+
     @Test func performSaveUpdatesHiddenSelectedOptions() async throws {
         let controller = readyToSaveHackMiiController()
         let hackMiiOption = try requireHackMiiOption(in: controller)
