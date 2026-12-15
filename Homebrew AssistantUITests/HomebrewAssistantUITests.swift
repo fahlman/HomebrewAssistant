@@ -17,6 +17,8 @@ final class HomebrewAssistantUITests: XCTestCase {
     func testAppLaunchesToDiskAccess() {
         let app = XCUIApplication()
         app.launch()
+        if app.state != .runningForeground { app.activate() }
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5), "Homebrew Assistant stayed in the background")
 
         let window = app.windows.firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 5), "No workflow window opened")
