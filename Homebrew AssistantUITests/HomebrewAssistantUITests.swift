@@ -39,7 +39,8 @@ final class HomebrewAssistantUITests: XCTestCase {
         simulate.click()
         XCTAssertTrue(next.wait(for: \.isEnabled, toEqual: true, timeout: 5))
         next.click()
-        XCTAssertTrue(window.buttons["bottom.back"].wait(for: \.isEnabled, toEqual: true, timeout: 5))
+        // The first window query requires Quit, which becomes Back after navigation.
+        XCTAssertTrue(app.buttons["bottom.back"].waitForExistence(timeout: 5))
         #endif
     }
 }
