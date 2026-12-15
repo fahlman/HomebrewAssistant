@@ -33,5 +33,13 @@ final class HomebrewAssistantUITests: XCTestCase {
         let next = window.buttons["bottom.next"]
         XCTAssertTrue(next.exists)
         XCTAssertFalse(next.isEnabled)
+        #if DEBUG
+        let simulate = window.buttons["sdSelection.simulate"]
+        XCTAssertTrue(simulate.exists)
+        simulate.click()
+        XCTAssertTrue(next.wait(for: \.isEnabled, toEqual: true, timeout: 5))
+        next.click()
+        XCTAssertTrue(window.buttons["bottom.back"].wait(for: \.isEnabled, toEqual: true, timeout: 5))
+        #endif
     }
 }

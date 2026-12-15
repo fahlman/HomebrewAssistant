@@ -295,6 +295,50 @@
         }
       }
     },
+    "sdSelection.simulated.button" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Simulated SD Card"
+          }
+        }
+      }
+    },
+    "sdSelection.simulated.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulated SD Card"
+          }
+        }
+      }
+    },
+    "sdSelection.simulated.help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulation uses a temporary folder. Closing this window or changing the card removes its files."
+          }
+        }
+      }
+    },
+    "sdSelection.simulated.error" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The temporary card is unavailable. Create a new simulated card."
+          }
+        }
+      }
+    },
     "chooseHomebrew.review.close" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -250,6 +250,26 @@ struct WorkflowSessionControllerTests {
         #expect(sessionController.bottomBarState.configuration.contextualActions.isEmpty)
     }
 
+    #if DEBUG
+    @Test func simulatedCardIsWindowLocalAndExpiresWhenReset() throws {
+        let first = WorkflowSessionController()
+        let other = WorkflowSessionController()
+        let card = first.sdSelectionController
+        card.selectSimulatedCard()
+        let url = try #require(card.selectedVolumeURL)
+        #expect(!card.scopedAccessManager.isAccessingSelectedVolume)
+        #expect(first.bottomBarState.canGoForward)
+        #expect(!other.bottomBarState.canGoForward)
+        first.goForward()
+        #expect(first.coordinator.selectedItem == .fixed(.chooseItems))
+        first.goBack()
+        #expect(card.selectedVolumeURL == url)
+        card.reset()
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+        #expect(!first.bottomBarState.canGoForward)
+    }
+    #endif
+
     @Test func reviewRefreshesCapacityAndPreservesPreparation() throws {
         let provider = MutableDiskMetadataProvider(metadata: reviewCard())
         let session = try readyReviewSession(provider)

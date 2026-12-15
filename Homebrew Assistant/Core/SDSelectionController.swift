@@ -62,8 +62,36 @@ final class SDSelectionController: ObservableObject {
         self.actionState = .needsSelection
     }
 
+    #if DEBUG
+    private(set) var simulatedCard: SimulatedSDCard?
+
+    func selectSimulatedCard() {
+        clearSelection()
+        do {
+            simulatedCard = try SimulatedSDCard()
+            refreshSimulation()
+        } catch {
+            selectionErrorMessage = String(localized: "sdSelection.simulated.error")
+        }
+    }
+
+    private func refreshSimulation() {
+        guard let metadata = simulatedCard?.metadata else {
+            clearSelection()
+            selectionErrorMessage = String(localized: "sdSelection.simulated.error")
+            return
+        }
+        readiness = .ready(metadata)
+        selectedDrive = SelectedDrive(volumeURL: metadata.volumeURL, readiness: .ready(metadata))
+        synchronizeActionState()
+    }
+    #endif
+
     var selectedVolumeURL: URL? {
-        scopedAccessManager.selectedVolumeURL
+        #if DEBUG
+        if let simulatedCard { return simulatedCard.url }
+        #endif
+        return scopedAccessManager.selectedVolumeURL
     }
 
     var bottomBarConfiguration: WorkflowBottomBarConfiguration {
@@ -111,6 +139,9 @@ final class SDSelectionController: ObservableObject {
     }
 
     func revalidateSelectedVolume() {
+        #if DEBUG
+        if simulatedCard != nil { refreshSimulation(); return }
+        #endif
         guard let selectedVolumeURL = selectedDrive?.volumeURL else {
             return
         }
@@ -119,6 +150,9 @@ final class SDSelectionController: ObservableObject {
     }
 
     func clearSelection() {
+        #if DEBUG
+        simulatedCard = nil
+        #endif
         scopedAccessManager.reset()
         readiness = nil
         selectedDrive = nil
@@ -132,6 +166,9 @@ final class SDSelectionController: ObservableObject {
     }
 
     private func validateSelectedVolume(_ selectedURL: URL) {
+        #if DEBUG
+        simulatedCard = nil
+        #endif
         guard scopedAccessManager.startAccessing(selectedURL) else {
             clearSelection()
             selectionErrorMessage = String(localized: "sdSelection.error.scopedAccessFailed")

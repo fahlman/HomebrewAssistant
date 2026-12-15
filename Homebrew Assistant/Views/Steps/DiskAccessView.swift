@@ -22,6 +22,18 @@ struct DiskAccessView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
             sdAccessSection
+            #if DEBUG
+            VStack(alignment: .leading, spacing: 5) {
+                if controller.simulatedCard == nil {
+                    Button(String(localized: "sdSelection.simulated.button"), systemImage: "sdcard",
+                           action: controller.selectSimulatedCard)
+                        .accessibilityIdentifier("sdSelection.simulate")
+                }
+                Text(String(localized: "sdSelection.simulated.help"))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            #endif
             selectedVolumeSection
         }
         .fileImporter(
