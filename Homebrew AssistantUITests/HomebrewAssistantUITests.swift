@@ -5,6 +5,7 @@
 //  Purpose: Provides a minimal UI smoke test for the app launch path.
 //
 
+import AppKit
 import XCTest
 
 @MainActor
@@ -14,11 +15,15 @@ final class HomebrewAssistantUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func testAppLaunchesToDiskAccess() {
-        let app = XCUIApplication()
-        app.launch()
-        // The runner can report foreground while the app exposes only its menu bar.
-        app.activate()
+    func testAppLaunchesToDiskAccess() async throws {
+        // Exercise a normal macOS launch of the product beside this runner.
+        // Terminate only our own instance, leaving any other window untouched.
+        let url = Bundle.main.bundleURL.deletingLastPathComponent().appending(path: "Homebrew Assistant.app")
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance = true
+        let instance = try await NSWorkspace.shared.openApplication(at: url, configuration: configuration)
+        defer { instance.terminate() }
+        let app = XCUIApplication(url: url)
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5), "Homebrew Assistant stayed in the background")
 
         let window = app.windows.containing(.button, identifier: "bottom.quit").firstMatch
