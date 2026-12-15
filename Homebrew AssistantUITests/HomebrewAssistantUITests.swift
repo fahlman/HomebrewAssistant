@@ -24,10 +24,13 @@ final class HomebrewAssistantUITests: XCTestCase {
         let instance = try await NSWorkspace.shared.openApplication(at: url, configuration: configuration)
         let app = XCUIApplication(url: url)
         defer {
-            if NSWorkspace.shared.frontmostApplication?.processIdentifier == instance.processIdentifier {
-                app.typeKey("q", modifierFlags: .command)
+            if let identifier = instance.bundleIdentifier,
+               NSRunningApplication.runningApplications(withBundleIdentifier: identifier)
+                .map(\.processIdentifier) == [instance.processIdentifier] {
+                app.terminate()
+            } else {
+                instance.terminate()
             }
-            if !instance.isTerminated { instance.terminate() }
         }
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5), "Homebrew Assistant stayed in the background")
 
@@ -48,7 +51,7 @@ final class HomebrewAssistantUITests: XCTestCase {
         XCTAssertTrue(app.buttons["bottom.back"].waitForExistence(timeout: 5))
         let toggle = app.descendants(matching: .any)["homebrew.option.toggle.builtIn:hackMii"]
         let download = app.buttons["bottom.contextual.chooseHomebrew.download.button"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "Checkboxes: \(app.checkBoxes.debugDescription)")
         XCTAssertFalse(download.exists)
         toggle.click()
         XCTAssertTrue(download.waitForExistence(timeout: 5))

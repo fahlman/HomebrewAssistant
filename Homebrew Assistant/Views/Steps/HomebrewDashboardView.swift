@@ -65,7 +65,7 @@ struct HomebrewDashboardView: View {
                     isSelected: selectionBinding(for: option),
                     status: controller.status(for: option)
                 )
-                .accessibilityIdentifier("homebrew.option.\(option.id.rawValue)")
+                .accessibilityElement(children: .contain)
             }
         }
     }
