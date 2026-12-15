@@ -35,7 +35,7 @@ When a file header and this document disagree, update whichever one is stale. Fo
 
 ## Preparation ownership
 
-The dashboard tracks one active operation per option and accepts updates only from that operation. Each operation owns a private temporary directory through `PreparationAttempt`. The executor imports or downloads into it. The extractor checks the staged archive, writes regular files and returns a completed file list. Only that result can publish readiness. A deselected option drops its result. No path is recovered from an earlier launch.
+The dashboard tracks one active operation per option and accepts updates only from that operation. Each operation owns a private temporary directory through `PreparationAttempt`. The executor imports or downloads into it. The `CheckedZIP` reader checks archive paths, including implied directories, before extraction begins. It verifies byte counts and CRCs as the extractor streams regular files to the private directory. The extractor returns a completed file list. Only that result can publish readiness. A deselected option drops its result. No path is recovered from an earlier launch.
 
 ## Core Principles
 

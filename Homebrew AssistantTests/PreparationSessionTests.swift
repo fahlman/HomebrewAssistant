@@ -64,7 +64,7 @@ extension HomebrewDashboardControllerTests {
         let attempt = try PreparationAttempt()
         try await attempt.importArchive(from: source)
         try Data().write(to: source)
-        let result = try await ZIPFoundationHomebrewArchiveExtractor().extractArchive(
+        let result = try await StagedHomebrewArchiveExtractor().extractArchive(
             in: attempt, for: HomebrewOption(definition: WilbrandHomebrewDefinition.definition)
         )
         #expect(result.files == ["private/wii/title/HAEA/content.bin"])
@@ -75,8 +75,8 @@ extension HomebrewDashboardControllerTests {
     @Test func archiveBudgetsRejectBeforePublication() async throws {
         let archive = try makeWilbrandArchive()
         defer { try? FileManager.default.removeItem(at: archive.deletingLastPathComponent()) }
-        for reader in [ZIPFoundationHomebrewArchiveExtractor(maximumEntries: 0),
-                       ZIPFoundationHomebrewArchiveExtractor(maximumExpandedBytes: 2)] {
+        for reader in [StagedHomebrewArchiveExtractor(maximumEntries: 0),
+                       StagedHomebrewArchiveExtractor(maximumExpandedBytes: 2)] {
             let controller = wilbrandController(
                 generatedArchiveSelector: FakeGeneratedArchiveSelector(selectedArchiveURL: archive),
                 archiveExtractor: reader
@@ -87,6 +87,38 @@ extension HomebrewDashboardControllerTests {
             await controller.perform(.chooseGeneratedArchive)
             #expect(controller.actionState == .failed)
             #expect(controller.extractedPayloadDirectoryURL(for: option) == nil)
+        }
+    }
+
+    @Test func archivePathsMustAgreeOnFolderTypeAndSpelling() throws {
+        for (first, second) in [
+            ("notes", "notes/file"), ("notes/file", "notes"),
+            ("notes/file", "Notes/other"), ("notes/file", "notes/FILE"),
+            ("notes/file", "notes/file"), ("café/a", "cafe\u{301}/b")
+        ] {
+            let paths = ZIPPathIndex()
+            try paths.insert(first, isDirectory: false)
+            #expect(throws: CocoaError.self) { try paths.insert(second, isDirectory: false) }
+        }
+    }
+
+    @Test func explicitDirectoryCanFollowItsContentsOnlyOnce() throws {
+        let paths = ZIPPathIndex()
+        try paths.insert("notes/one", isDirectory: false)
+        try paths.insert("notes", isDirectory: true)
+        try paths.insert("notes/two", isDirectory: false)
+        #expect(throws: CocoaError.self) { try paths.insert("notes", isDirectory: true) }
+        #expect(throws: CocoaError.self) { try paths.insert("notes", isDirectory: false) }
+    }
+
+    @Test func archivePathsHaveBoundedComponentsAndDepth() throws {
+        for path in [
+            "", "/notes", "notes//file", "./file", "../file", "notes:file", "notes\\file",
+            "notes\0file", String(repeating: "a", count: 256),
+            String(repeating: "a/", count: 64) + "file",
+            String(repeating: "abcdefghijklmnop/", count: 61) + "file"
+        ] {
+            #expect(throws: CocoaError.self) { try ZIPPathIndex().insert(path, isDirectory: false) }
         }
     }
 
@@ -101,7 +133,7 @@ extension HomebrewDashboardControllerTests {
                 try FileManager.default.createDirectory(at: source.appending(path: "private/wii/title"), withIntermediateDirectories: true)
             }
             try FileManager.default.zipItem(at: source, to: attempt.archive, shouldKeepParent: false)
-            let reader = ZIPFoundationHomebrewArchiveExtractor()
+            let reader = StagedHomebrewArchiveExtractor()
             let definition = name == "empty" ? WilbrandHomebrewDefinition.definition : HackMiiHomebrewDefinition.definition
             let option = HomebrewOption(definition: definition)
             if name == "boot.elf" {

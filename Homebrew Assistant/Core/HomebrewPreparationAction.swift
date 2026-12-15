@@ -79,7 +79,7 @@ struct ImmediateHomebrewPreparationExecutor: HomebrewPreparationExecutor {
 
     init(
         payloadDownloader: any HomebrewPayloadDownloading = URLSessionHomebrewPayloadDownloader(),
-        archiveExtractor: any HomebrewArchiveExtracting = ZIPFoundationHomebrewArchiveExtractor(),
+        archiveExtractor: any HomebrewArchiveExtracting = StagedHomebrewArchiveExtractor(),
         browserOpener: any BrowserOpening = AppKitBrowserOpener(),
         generatedArchiveSelector: any GeneratedArchiveSelecting = AppKitGeneratedArchiveSelector(),
         diagnosticsRecorder: (any HomebrewPreparationDiagnosticsRecording)? = nil
