@@ -200,7 +200,17 @@ struct HomebrewDashboardControllerTests {
 
         #expect(!controller.isSelected(hackMiiOption))
         #expect(controller.status(for: hackMiiOption) == .notSelected)
+        #expect(controller.preparedPayloadURL(for: hackMiiOption) == nil)
+        #expect(controller.extractedPayloadDirectoryURL(for: hackMiiOption) == nil)
         #expect(controller.actionState == .nothingSelected)
+
+        // Selecting it again lets reconciliation restore the staged files.
+        select(hackMiiOption, in: controller)
+        controller.reconcilePreparedState(using: reconciler)
+
+        #expect(controller.status(for: hackMiiOption) == .readyToSave)
+        #expect(controller.preparedPayloadURL(for: hackMiiOption) == payloadURL)
+        #expect(controller.extractedPayloadDirectoryURL(for: hackMiiOption) == extractedURL)
     }
 
     @Test func reconciledMissingDownloadResetsRestoredDownloadableHomebrew() throws {

@@ -224,7 +224,8 @@ extension HomebrewDashboardControllerTests {
         select(hackMiiOption, in: controller)
         await controller.perform(.save)
 
-        #expect(controller.status(for: hackMiiOption) == .failed(message: "Saving to the selected SD card is not implemented yet."))
+        #expect(controller.status(for: hackMiiOption) == .failed(message: String(localized: "chooseHomebrew.save.notImplemented")))
+        #expect(controller.preparationTransitions.last?.reason == .saveFailed)
         #expect(controller.actionState == .failed)
     }
 
@@ -270,7 +271,40 @@ extension HomebrewDashboardControllerTests {
         let actionState = controller.actionState
 
         #expect(visibleSources == expectedSources)
-        #expect(hackMiiStatus == .failed(message: "Saving to the selected SD card is not implemented yet."))
+        #expect(hackMiiStatus == .failed(message: String(localized: "chooseHomebrew.save.notImplemented")))
         #expect(actionState == .failed)
+        // The hidden card can't explain the failure, so the dashboard does.
+        #expect(controller.hiddenFailureMessages == [String(localized: "chooseHomebrew.save.notImplemented")])
+        #expect(controller.selectedCategoryFilter == .category(.exploits))
+
+        controller.selectedCategoryFilter = .all
+        #expect(controller.hiddenFailureMessages.isEmpty)
+
+        controller.selectedCategoryFilter = .category(.exploits)
+        deselect(hackMiiOption, in: controller)
+        #expect(controller.hiddenFailureMessages.isEmpty)
+    }
+
+    @Test func hiddenSaveFailuresAreExplainedOnce() async throws {
+        var preparationStateStore = HomebrewPreparationStateStore()
+        preparationStateStore[HomebrewOptionID.publicRecipe("setup-one")] = .readyToSave
+        preparationStateStore[HomebrewOptionID.publicRecipe("setup-two")] = .readyToSave
+        let controller = HomebrewDashboardController(
+            builtInHomebrewCatalog: catalogWithTwoSetupRequiredPublicRecipes(),
+            preparationStateStore: preparationStateStore
+        )
+        let options = controller.visibleOptions
+        for option in options {
+            select(option, in: controller)
+        }
+
+        controller.selectedCategoryFilter = .category(.installers)
+        await controller.perform(.save)
+
+        #expect(controller.hiddenFailureMessages == [String(localized: "chooseHomebrew.save.notImplemented")])
+
+        // One visible card now shows the message, so it isn't repeated above.
+        controller.selectedCategoryFilter = .category(.exploits)
+        #expect(controller.hiddenFailureMessages.isEmpty)
     }
 }

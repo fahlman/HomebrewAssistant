@@ -21,7 +21,18 @@ struct HomebrewDashboardView: View {
         VStack(alignment: .leading, spacing: 12) {
             headerSection
             controlSection
+            hiddenFailureSummary
             optionCards
+        }
+    }
+
+    @ViewBuilder
+    private var hiddenFailureSummary: some View {
+        ForEach(controller.hiddenFailureMessages, id: \.self) { message in
+            Label(message, systemImage: "exclamationmark.triangle")
+                .foregroundStyle(AppStatusStyle.failureForeground)
+                .lineLimit(nil)
+                .accessibilityIdentifier("homebrew.hiddenFailure")
         }
     }
 

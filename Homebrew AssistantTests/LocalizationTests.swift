@@ -32,6 +32,7 @@ struct LocalizationTests {
             "chooseHomebrew.chooseGeneratedArchive.button",
             "chooseHomebrew.chooseGeneratedArchive.panelMessage",
             "chooseHomebrew.save.button",
+            "chooseHomebrew.save.notImplemented",
             "chooseHomebrew.status.notSelected",
             "chooseHomebrew.status.setupRequired",
             "chooseHomebrew.status.readyToDownload",
