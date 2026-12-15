@@ -33,6 +33,10 @@ When a file header and this document disagree, update whichever one is stale. Fo
 - Scoped access: The session-limited filesystem access granted by the user for the selected mounted volume.
 - SD card readiness: The validation result that determines whether a selected mounted volume is eligible for Homebrew Assistant writes.
 
+## Preparation ownership
+
+The dashboard tracks one active operation per option and accepts updates only from that operation. Each operation owns a private temporary directory through `PreparationAttempt`. The executor imports or downloads into it. The extractor checks the staged archive, writes regular files and returns a completed file list. Only that result can publish readiness. A deselected option drops its result. No path is recovered from an earlier launch.
+
 ## Core Principles
 
 - Each Swift file should have a narrow, explicit purpose.

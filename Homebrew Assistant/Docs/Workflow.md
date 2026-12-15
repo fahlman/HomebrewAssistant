@@ -295,7 +295,7 @@ The app must not persist across launches:
 - Write manifests
 - Write session state
 
-On launch, the app starts fresh at SD Card Selection.
+On launch, the app starts fresh at SD Card Selection. Each window owns its selections and preparation attempts. Returning to the dashboard preserves the current session without scanning Application Support. Deselecting an item cancels its work and drops its temporary files. Closing the window ends the session. Older Application Support files are left untouched.
 
 ## Failure and Retry Behavior
 

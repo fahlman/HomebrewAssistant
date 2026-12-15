@@ -23,7 +23,7 @@ enum SDSelectionActionState: Equatable {
 
         return WorkflowBottomBarConfiguration(
             contextualActions: contextualActions,
-            defaultAction: defaultAction(for: contextualActions)
+            defaultAction: self == .ready ? .next : nil
         )
     }
 
@@ -36,19 +36,6 @@ enum SDSelectionActionState: Equatable {
                 openDiskUtilityAction(controller: controller),
                 chooseSDCardAction(controller: controller)
             ]
-        }
-    }
-
-    private func defaultAction(for contextualActions: [WorkflowStepAction]) -> WorkflowBottomBarConfiguration.DefaultAction? {
-        switch self {
-        case .ready:
-            .next
-        case .needsSelection:
-            .contextualAction(index: contextualActions.startIndex)
-        case .unsupportedFilesystem(let hasOpenedDiskUtility):
-            hasOpenedDiskUtility
-                ? .contextualAction(index: contextualActions.index(before: contextualActions.endIndex))
-                : .contextualAction(index: contextualActions.startIndex)
         }
     }
 

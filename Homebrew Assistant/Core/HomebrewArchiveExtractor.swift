@@ -1,100 +1,86 @@
-//
-//  HomebrewArchiveExtractor.swift
-//  Homebrew Assistant
-//
-//  Purpose: Extracts prepared homebrew payload archives into sandboxed
-//  Application Support staging directories.
-//  Owns: Archive extraction protocol, ZIPFoundation-backed extraction, and
-//  extracted payload directory naming.
-//  Does not own: Payload downloads, generated archive selection, dashboard
-//  state, SD card writes, workflow navigation, or view rendering.
-//
-
+// The only archive reader. Validate the staged bytes and emit regular files
+// into an unpublished, per-attempt directory. No user paths reach the writer.
 import Foundation
 import ZIPFoundation
 
-protocol HomebrewArchiveExtracting {
-    func extractArchive(
-        at archiveURL: URL,
-        for option: HomebrewOption
-    ) async throws -> URL
+protocol HomebrewArchiveExtracting: Sendable {
+    func extractArchive(in attempt: PreparationAttempt, for option: HomebrewOption) async throws -> PreparedHomebrew
 }
 
-struct ZIPFoundationHomebrewArchiveExtractor: HomebrewArchiveExtracting {
-    private let diagnosticsRecorder: (any HomebrewPreparationDiagnosticsRecording)?
+nonisolated struct ZIPFoundationHomebrewArchiveExtractor: HomebrewArchiveExtracting {
+    let maximumEntries: Int
+    let maximumExpandedBytes: Int
 
-    init(diagnosticsRecorder: (any HomebrewPreparationDiagnosticsRecording)? = nil) {
-        self.diagnosticsRecorder = diagnosticsRecorder
+    init(maximumEntries: Int = 4096, maximumExpandedBytes: Int = 256 * 1024 * 1024) {
+        self.maximumEntries = maximumEntries
+        self.maximumExpandedBytes = maximumExpandedBytes
     }
 
-    func extractArchive(
-        at archiveURL: URL,
-        for option: HomebrewOption
-    ) async throws -> URL {
-        let extractionDirectoryURL = try extractionDirectory(for: option)
-        if FileManager.default.fileExists(atPath: extractionDirectoryURL.path) {
-            try FileManager.default.removeItem(at: extractionDirectoryURL)
+    @concurrent
+    func extractArchive(in attempt: PreparationAttempt, for option: HomebrewOption) async throws -> PreparedHomebrew {
+        let archive = try Archive(url: attempt.archive, accessMode: .read)
+        var paths = Set<String>()
+        var files: [(entry: Entry, path: String)] = []
+        var remaining = maximumExpandedBytes
+        var hasRequiredFile = false
+        for entry in archive {
+            try Task.checkCancellation()
+            guard paths.count < maximumEntries, entry.type == .file || entry.type == .directory else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            var path = entry.path
+            if entry.type == .directory, path.hasSuffix("/") { path.removeLast() }
+            let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+            guard !path.contains("\\"), !path.contains(":"), !path.contains("\0"),
+                  parts.count <= 64, parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }),
+                  paths.insert(path.lowercased()).inserted else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            guard entry.type == .file else { continue }
+            guard let size = Int(exactly: entry.uncompressedSize), size <= remaining else {
+                throw CocoaError(.fileReadTooLarge)
+            }
+            remaining -= size
+            files.append((entry, path))
+            guard size > 0 else { continue }
+            switch option.source {
+            case .builtIn(.wilbrand):
+                hasRequiredFile = hasRequiredFile || (parts.count >= 5 && path.lowercased().hasPrefix("private/wii/title/"))
+            case .builtIn(.hackMii):
+                hasRequiredFile = hasRequiredFile || parts.last?.lowercased() == "boot.elf"
+            case .publicRecipe:
+                throw CocoaError(.fileReadUnsupportedScheme)
+            }
         }
-        try FileManager.default.createDirectory(
-            at: extractionDirectoryURL,
-            withIntermediateDirectories: true
-        )
-        diagnosticsRecorder?.record(
-            action: .extractionDirectoryPrepared,
-            option: option,
-            message: "Prepared extraction directory for \(option.name)."
-        )
+        guard hasRequiredFile else { throw CocoaError(.fileReadCorruptFile) }
 
-        do {
-            try await unzip(
-                archiveURL: archiveURL,
-                extractionDirectoryURL: extractionDirectoryURL
-            )
-        } catch {
-            diagnosticsRecorder?.record(
-                action: .extractionFailed,
-                option: option,
-                message: "Extraction failed for \(option.name): \(error.localizedDescription)"
-            )
-            throw error
+        let root = attempt.output
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        for (entry, path) in files {
+            try Task.checkCancellation()
+            let target = root.appendingPathComponent(path, isDirectory: false)
+            guard target.standardizedFileURL.path.hasPrefix(root.standardizedFileURL.path + "/") else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try extract(entry, from: archive, to: target)
         }
-
-        return extractionDirectoryURL
+        try Task.checkCancellation()
+        return PreparedHomebrew(attempt: attempt, files: files.map(\.path))
     }
 
-    private func extractionDirectory(for option: HomebrewOption) throws -> URL {
-        guard let applicationSupportDirectory = FileManager.default.urls(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask
-        ).first else {
-            throw CocoaError(.fileNoSuchFile)
+    private func extract(_ entry: Entry, from archive: Archive, to target: URL) throws {
+        try Data().write(to: target, options: .withoutOverwriting)
+        let output = try FileHandle(forWritingTo: target)
+        defer { try? output.close() }
+        var remaining = entry.uncompressedSize
+        let checksum = try archive.extract(entry) { chunk in
+            try Task.checkCancellation()
+            guard UInt64(chunk.count) <= remaining else { throw CocoaError(.fileReadTooLarge) }
+            try output.write(contentsOf: chunk)
+            remaining -= UInt64(chunk.count)
         }
-
-        return applicationSupportDirectory
-            .appendingPathComponent("Homebrew Assistant", isDirectory: true)
-            .appendingPathComponent("Extracted", isDirectory: true)
-            .appendingPathComponent(safeDirectoryName(for: option.id), isDirectory: true)
-    }
-
-    private func safeDirectoryName(for optionID: HomebrewOption.ID) -> String {
-        optionID.rawValue.map { character in
-            character.isLetter || character.isNumber || character == "-" || character == "_"
-                ? character
-                : "-"
-        }.reduce(into: "") { result, character in
-            result.append(character)
-        }
-    }
-
-    private func unzip(
-        archiveURL: URL,
-        extractionDirectoryURL: URL
-    ) async throws {
-        try await Task.detached {
-            try FileManager.default.unzipItem(
-                at: archiveURL,
-                to: extractionDirectoryURL
-            )
-        }.value
+        guard remaining == 0, checksum == entry.checksum else { throw CocoaError(.fileReadCorruptFile) }
+        try output.close()
     }
 }

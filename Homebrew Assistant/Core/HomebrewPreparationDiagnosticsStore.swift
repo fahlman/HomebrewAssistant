@@ -17,33 +17,10 @@ nonisolated struct HomebrewPreparationDiagnosticEvent: Equatable, Sendable {
     let message: String
 }
 
-nonisolated enum HomebrewPreparationDiagnosticAction: Equatable, Sendable {
-    case downloadRequested
-    case browserOpened
-    case generatedArchiveSelectionRequested
-    case generatedArchiveSelectionCancelled
-    case generatedArchiveSelected
-    case generatedArchiveValidationStarted
-    case generatedArchiveValidationSucceeded
-    case generatedArchiveValidationFailed
-    case generatedArchiveStored
-    case payloadURLDerived
-    case httpsValidationPassed
-    case httpsValidationFailed
-    case networkRequestStarted
-    case serverResponseReceived
-    case payloadWritten
-    case payloadStored
-    case emptyPayloadRejected
-    case checksumVerificationStarted
-    case checksumVerificationSucceeded
-    case checksumVerificationFailed
-    case extractionStarted
-    case extractionDirectoryPrepared
-    case extractionCompleted
-    case extractionFailed
-    case downloadCompleted
-    case downloadFailed
+nonisolated enum HomebrewPreparationDiagnosticAction: String, Equatable, Sendable {
+    case downloadRequested, browserOpened, generatedArchiveSelectionRequested
+    case generatedArchiveSelectionCancelled, generatedArchiveValidationFailed, generatedArchiveStored
+    case extractionStarted, extractionCompleted, extractionFailed, downloadCompleted, downloadFailed
 }
 
 @MainActor
@@ -66,7 +43,7 @@ final class HomebrewPreparationDiagnosticsStore: ObservableObject, HomebrewPrepa
 
     func record(_ event: HomebrewPreparationDiagnosticEvent) {
         events.append(event)
-        logger.info("\(event.action.logName, privacy: .public): \(event.message, privacy: .public)")
+        logger.info("\(event.action.rawValue, privacy: .public)")
     }
 }
 
@@ -86,64 +63,5 @@ extension HomebrewPreparationDiagnosticsRecording {
                 message: message
             )
         )
-    }
-}
-
-private extension HomebrewPreparationDiagnosticAction {
-    var logName: String {
-        switch self {
-        case .downloadRequested:
-            "downloadRequested"
-        case .browserOpened:
-            "browserOpened"
-        case .generatedArchiveSelectionRequested:
-            "generatedArchiveSelectionRequested"
-        case .generatedArchiveSelectionCancelled:
-            "generatedArchiveSelectionCancelled"
-        case .generatedArchiveSelected:
-            "generatedArchiveSelected"
-        case .generatedArchiveValidationStarted:
-            "generatedArchiveValidationStarted"
-        case .generatedArchiveValidationSucceeded:
-            "generatedArchiveValidationSucceeded"
-        case .generatedArchiveValidationFailed:
-            "generatedArchiveValidationFailed"
-        case .generatedArchiveStored:
-            "generatedArchiveStored"
-        case .payloadURLDerived:
-            "payloadURLDerived"
-        case .httpsValidationPassed:
-            "httpsValidationPassed"
-        case .httpsValidationFailed:
-            "httpsValidationFailed"
-        case .networkRequestStarted:
-            "networkRequestStarted"
-        case .serverResponseReceived:
-            "serverResponseReceived"
-        case .payloadWritten:
-            "payloadWritten"
-        case .payloadStored:
-            "payloadStored"
-        case .emptyPayloadRejected:
-            "emptyPayloadRejected"
-        case .checksumVerificationStarted:
-            "checksumVerificationStarted"
-        case .checksumVerificationSucceeded:
-            "checksumVerificationSucceeded"
-        case .checksumVerificationFailed:
-            "checksumVerificationFailed"
-        case .extractionStarted:
-            "extractionStarted"
-        case .extractionDirectoryPrepared:
-            "extractionDirectoryPrepared"
-        case .extractionCompleted:
-            "extractionCompleted"
-        case .extractionFailed:
-            "extractionFailed"
-        case .downloadCompleted:
-            "downloadCompleted"
-        case .downloadFailed:
-            "downloadFailed"
-        }
     }
 }

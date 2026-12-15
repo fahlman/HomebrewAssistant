@@ -16,7 +16,7 @@ struct HomebrewAssistantApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView(
-                sessionController: WorkflowSessionController.makeForLaunchEnvironment()
+                sessionController: WorkflowSessionController()
             )
         }
         .windowStyle(.hiddenTitleBar)

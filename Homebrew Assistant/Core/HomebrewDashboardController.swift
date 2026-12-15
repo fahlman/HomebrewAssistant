@@ -33,7 +33,7 @@ final class HomebrewDashboardController: ObservableObject {
     private let builtInHomebrewCatalog: BuiltInHomebrewCatalog
     private let diagnosticsStore: HomebrewPreparationDiagnosticsStore
     private let preparationExecutor: any HomebrewPreparationExecutor
-    private var suppressedReconciledOptionIDs: Set<HomebrewOption.ID>
+    private var active: [HomebrewOption.ID: (id: UUID, task: Task<Void, Never>)] = [:]
 
     init(
         builtInHomebrewCatalog: BuiltInHomebrewCatalog? = nil,
@@ -52,18 +52,10 @@ final class HomebrewDashboardController: ObservableObject {
             ?? []
         self.diagnosticsStore = diagnosticsStore
         self.preparationExecutor = preparationExecutor ?? ImmediateHomebrewPreparationExecutor(
-            payloadDownloader: URLSessionHomebrewPayloadDownloader(
-                diagnosticsRecorder: diagnosticsStore
-            ),
-            archiveExtractor: ZIPFoundationHomebrewArchiveExtractor(
-                diagnosticsRecorder: diagnosticsStore
-            ),
-            browserOpener: AppKitBrowserOpener(),
             diagnosticsRecorder: diagnosticsStore
         )
         self.actionState = .nothingSelected
         self.preparationTransitions = []
-        self.suppressedReconciledOptionIDs = []
         synchronizeActionState()
     }
 
@@ -104,11 +96,11 @@ final class HomebrewDashboardController: ObservableObject {
     }
 
     func preparedPayloadURL(for option: HomebrewOption) -> URL? {
-        preparationStateStore.preparedPayloadURL(for: option.id)
+        preparationStateStore.prepared(for: option.id)?.attempt.archive
     }
 
     func extractedPayloadDirectoryURL(for option: HomebrewOption) -> URL? {
-        preparationStateStore.extractedPayloadDirectoryURL(for: option.id)
+        preparationStateStore.prepared(for: option.id)?.attempt.output
     }
 
     private var derivedActionState: HomebrewDashboardActionState {
@@ -146,11 +138,7 @@ final class HomebrewDashboardController: ObservableObject {
             return .readyToDownload
         }
 
-        if selectedPreparationStates.contains(.readyToExtract) {
-            return .readyToExtract
-        }
-
-        if selectedPreparationStates.containsAny(of: [.readyToSave, .downloaded]) {
+        if selectedPreparationStates.contains(.readyToSave) {
             return .readyToSave
         }
 
@@ -173,123 +161,61 @@ final class HomebrewDashboardController: ObservableObject {
         actionState.bottomBarConfiguration(controller: self)
     }
 
-    func reconcilePreparedState(using reconciler: any HomebrewPreparationStateReconciling) {
-        let reconciledState = reconciler.reconciledState(for: availableOptions)
-        let reconciledOptionIDs = reconciledState.selectedOptionIDs
-        applyCleanupActions(reconciledState.cleanupActions)
-
-        for option in availableOptions where reconciledOptionIDs.contains(option.id) {
-            guard !suppressedReconciledOptionIDs.contains(option.id) else {
-                continue
-            }
-
-            selectedOptionIDs.insert(option.id)
-            setPreparationStatus(
-                reconciledState.preparationStateStore[option.id],
-                for: option,
-                reason: .reconciled
-            )
-
-            if let preparedPayloadURL = reconciledState.preparationStateStore.preparedPayloadURL(for: option.id) {
-                preparationStateStore.setPreparedPayloadURL(
-                    preparedPayloadURL,
-                    for: option.id
-                )
-            }
-            if let extractedPayloadDirectoryURL = reconciledState.preparationStateStore.extractedPayloadDirectoryURL(for: option.id) {
-                preparationStateStore.setExtractedPayloadDirectoryURL(
-                    extractedPayloadDirectoryURL,
-                    for: option.id
-                )
-            }
-        }
-
-        resetMissingPreparedState(reconciledOptionIDs: reconciledOptionIDs)
-        synchronizeActionState()
-    }
-
-    private func applyCleanupActions(_ cleanupActions: [HomebrewPreparationCleanupAction]) {
-        for cleanupAction in cleanupActions {
-            cleanupAction.apply()
-        }
-    }
-
-    private func resetMissingPreparedState(reconciledOptionIDs: Set<HomebrewOption.ID>) {
-        for option in selectedOptions where !reconciledOptionIDs.contains(option.id) {
-            let previousStatus = status(for: option)
-            guard previousStatus.requiresPreparedPayload else {
-                continue
-            }
-
-            preparationStateStore.removeStatus(for: option.id)
-            let fallbackStatus = fallbackStatusAfterMissingPreparedPayload(for: option)
-            preparationStateStore[option.id] = fallbackStatus
-            recordPreparationTransition(
-                for: option,
-                from: previousStatus,
-                to: fallbackStatus,
-                reason: .reconciled
-            )
-        }
-    }
-
-    private func fallbackStatusAfterMissingPreparedPayload(for option: HomebrewOption) -> HomebrewPreparationStatus {
-        switch option.preparationKind {
-        case .setupRequired:
-            .setupRequired
-        case .downloadable:
-            preparationStateStore.preparedPayloadURL(for: option.id) == nil
-                ? .readyToDownload
-                : .readyToExtract
-        }
-    }
-
     func perform(_ action: HomebrewPreparationAction) async {
-        if let busyActionState = action.busyActionState {
-            actionState = busyActionState
+        guard action == actionState.preparationAction else { return }
+        let options = selectedOptions.filter { option in
+            switch (action, status(for: option)) {
+            case (.setUp, .setupRequired), (.chooseGeneratedArchive, .generatedArchiveRequired),
+                 (.download, .readyToDownload), (.save, .readyToSave): true
+            default: false
+            }
         }
-
-        let selectedOptions = selectedOptions
-        let updates = preparationExecutor.updates(
-            action,
-            for: selectedOptions,
-            currentStatus: status(for:),
-            preparedPayloadURL: preparedPayloadURL(for:)
-        )
-
-        for await update in updates {
-            apply(update, to: selectedOptions)
-            synchronizeActionState()
+        var tasks: [Task<Void, Never>] = []
+        for option in options where active[option.id] == nil {
+            let id = UUID()
+            let task = Task { [weak self, preparationExecutor] in
+                await preparationExecutor.perform(action, for: option) { [weak self] update in
+                    guard let self, self.active[option.id]?.id == id, !Task.isCancelled else { return }
+                    self.apply(update, to: option)
+                }
+                guard let self, self.active[option.id]?.id == id else { return }
+                self.active[option.id] = nil
+                self.synchronizeActionState()
+            }
+            active[option.id] = (id, task)
+            tasks.append(task)
         }
+        for task in tasks {
+            await withTaskCancellationHandler {
+                await task.value
+            } onCancel: {
+                task.cancel()
+            }
+        }
+    }
 
+    func endSession() {
+        for operation in active.values { operation.task.cancel() }
+        active.removeAll()
+        preparationStateStore.reset()
+        selectedOptionIDs.removeAll()
+        preparationTransitions.removeAll()
         synchronizeActionState()
     }
 
-    private func apply(
-        _ update: HomebrewPreparationStatusUpdate,
-        to selectedOptions: [HomebrewOption]
-    ) {
-        guard let option = selectedOptions.first(where: { $0.id == update.optionID }) else {
-            return
+    private func apply(_ update: PreparationUpdate, to option: HomebrewOption) {
+        let previous = status(for: option)
+        let reason: HomebrewPreparationStateTransitionReason
+        switch update {
+        case .prepared(let result, let transition):
+            preparationStateStore.publish(result, for: option.id)
+            reason = transition
+        case .status(let status, let transition):
+            preparationStateStore[option.id] = status
+            reason = transition
         }
-
-        setPreparationStatus(
-            update.newStatus,
-            for: option,
-            reason: update.reason
-        )
-        if let preparedPayloadURL = update.preparedPayloadURL {
-            preparationStateStore.setPreparedPayloadURL(
-                preparedPayloadURL,
-                for: option.id
-            )
-        }
-        if let extractedPayloadDirectoryURL = update.extractedPayloadDirectoryURL {
-            preparationStateStore.setExtractedPayloadDirectoryURL(
-                extractedPayloadDirectoryURL,
-                for: option.id
-            )
-        }
+        recordPreparationTransition(for: option, from: previous, to: status(for: option), reason: reason)
+        synchronizeActionState()
     }
 
     private var selectedOptions: [HomebrewOption] {
@@ -317,7 +243,6 @@ final class HomebrewDashboardController: ObservableObject {
         if isSelected {
             guard !selectedOptionIDs.contains(option.id) else { return }
 
-            suppressedReconciledOptionIDs.remove(option.id)
             selectedOptionIDs.insert(option.id)
 
             let storedStatus = preparationStateStore[option.id]
@@ -340,27 +265,10 @@ final class HomebrewDashboardController: ObservableObject {
 
             clearPreparationStatus(for: option, reason: .deselected)
             selectedOptionIDs.remove(option.id)
-            suppressedReconciledOptionIDs.insert(option.id)
+            active.removeValue(forKey: option.id)?.task.cancel()
         }
 
         synchronizeActionState()
-    }
-
-    private func setPreparationStatus(
-        _ newStatus: HomebrewPreparationStatus,
-        for option: HomebrewOption,
-        reason: HomebrewPreparationStateTransitionReason
-    ) {
-        let previousStatus = status(for: option)
-        guard previousStatus != newStatus else { return }
-
-        preparationStateStore[option.id] = newStatus
-        recordPreparationTransition(
-            for: option,
-            from: previousStatus,
-            to: newStatus,
-            reason: reason
-        )
     }
 
     private func clearPreparationStatus(
@@ -528,41 +436,9 @@ private extension Array where Element == SelectedHomebrewPreparationState {
         }
     }
 
-    func containsAny(of statuses: [HomebrewPreparationStatus]) -> Bool {
-        contains { state in
-            statuses.contains(state.status)
-        }
-    }
-
     func options(matching status: HomebrewPreparationStatus) -> [HomebrewOption] {
         compactMap { state in
             state.status == status ? state.option : nil
-        }
-    }
-}
-
-    private extension HomebrewPreparationStatus {
-    var requiresPreparedPayload: Bool {
-        switch self {
-        case .downloaded, .readyToExtract, .generatedArchiveRequired, .readyToSave:
-            true
-        case .notSelected, .setupRequired, .readyToDownload, .downloading, .extracting, .saving, .saved, .failed:
-            false
-        }
-    }
-}
-
-private extension HomebrewPreparationAction {
-    var busyActionState: HomebrewDashboardActionState? {
-        switch self {
-        case .download:
-            .downloading
-        case .extract:
-            .extracting
-        case .save:
-            .saving
-        case .setUp, .chooseGeneratedArchive:
-            nil
         }
     }
 }

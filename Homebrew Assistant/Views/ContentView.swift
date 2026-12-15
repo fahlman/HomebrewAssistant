@@ -19,9 +19,7 @@ struct ContentView: View {
     @StateObject private var sessionController: WorkflowSessionController
 
     init(
-        sessionController: WorkflowSessionController = WorkflowSessionController(
-            reconcilePreparedHomebrew: true
-        )
+        sessionController: WorkflowSessionController = WorkflowSessionController()
     ) {
         _sessionController = StateObject(wrappedValue: sessionController)
     }
@@ -42,6 +40,10 @@ struct ContentView: View {
                     goForward: sessionController.goForward
                 )
             }
+        }
+        .onDisappear {
+            sessionController.homebrewDashboardController.endSession()
+            sessionController.sdSelectionController.reset()
         }
         .frame(minWidth: 720, minHeight: 520)
     }

@@ -23,8 +23,8 @@ extension HomebrewDashboardControllerTests {
 
         #expect(controller.status(for: wilbrandOption) == .readyToSave)
         #expect(controller.actionState == .readyToSave)
-        #expect(controller.preparedPayloadURL(for: wilbrandOption)?.lastPathComponent == "builtIn-wilbrand.zip")
-        #expect(controller.extractedPayloadDirectoryURL(for: wilbrandOption)?.path == "/tmp/extracted/builtIn:wilbrand")
+        #expect(controller.preparedPayloadURL(for: wilbrandOption)?.lastPathComponent == "input.zip")
+        #expect(controller.extractedPayloadDirectoryURL(for: wilbrandOption)?.lastPathComponent == "files")
     }
 
     @Test func performSetUpOpensWilbrandBrowserAndWaitsForGeneratedArchive() async throws {
@@ -49,8 +49,8 @@ extension HomebrewDashboardControllerTests {
 
         #expect(controller.status(for: hackMiiOption) == .readyToSave)
         #expect(controller.actionState == .readyToSave)
-        #expect(controller.preparedPayloadURL(for: hackMiiOption)?.path == "/tmp/hackmii.zip")
-        #expect(controller.extractedPayloadDirectoryURL(for: hackMiiOption)?.path == "/tmp/extracted/builtIn:hackMii")
+        #expect(controller.preparedPayloadURL(for: hackMiiOption)?.lastPathComponent == "input.zip")
+        #expect(controller.extractedPayloadDirectoryURL(for: hackMiiOption)?.lastPathComponent == "files")
     }
 
     @Test func performDownloadRecordsSuccessfulDownloadDiagnostics() async throws {
@@ -63,13 +63,11 @@ extension HomebrewDashboardControllerTests {
 
         #expect(controller.preparationDiagnostics.map(\.action) == [
             .downloadRequested,
-            .payloadURLDerived,
             .extractionStarted,
             .extractionCompleted,
             .downloadCompleted
         ])
         #expect(controller.preparationDiagnostics.map(\.optionID) == [
-            hackMiiOption.id,
             hackMiiOption.id,
             hackMiiOption.id,
             hackMiiOption.id,
@@ -88,42 +86,11 @@ extension HomebrewDashboardControllerTests {
         select(hackMiiOption, in: controller)
         await controller.perform(.download)
 
-        #expect(controller.status(for: hackMiiOption) == .failed(message: "Download failed for HackMii."))
+        #expect(controller.status(for: hackMiiOption) == .failed(message: String(localized: "chooseHomebrew.download.failed")))
         #expect(controller.preparationDiagnostics.map(\.action) == [
             .downloadRequested,
-            .payloadURLDerived,
             .downloadFailed
         ])
-    }
-
-    @Test func performExtractUsesPreparedArchiveAndMovesToReadyToSave() async throws {
-        var store = preparationStateStore(
-            optionID: HomebrewOptionID.builtIn(.hackMii),
-            status: .readyToExtract
-        )
-        let preparedPayloadURL = URL(fileURLWithPath: "/tmp/hackmii.zip")
-        store.setPreparedPayloadURL(
-            preparedPayloadURL,
-            for: HomebrewOptionID.builtIn(.hackMii)
-        )
-        let controller = HomebrewDashboardController(
-            builtInHomebrewCatalog: BuiltInHomebrewCatalog(definitions: [
-                downloadableHackMiiDefinition()
-            ]),
-            preparationStateStore: store,
-            preparationExecutor: ImmediateHomebrewPreparationExecutor(
-                archiveExtractor: FakeHomebrewArchiveExtractor()
-            )
-        )
-        let hackMiiOption = try requireHackMiiOption(in: controller)
-
-        select(hackMiiOption, in: controller)
-        await controller.perform(.extract)
-
-        #expect(controller.status(for: hackMiiOption) == .readyToSave)
-        #expect(controller.actionState == .readyToSave)
-        #expect(controller.preparedPayloadURL(for: hackMiiOption) == preparedPayloadURL)
-        #expect(controller.extractedPayloadDirectoryURL(for: hackMiiOption)?.path == "/tmp/extracted/builtIn:hackMii")
     }
 
     @Test func checksumVerifierAcceptsMatchingSHA256() throws {
@@ -163,26 +130,6 @@ extension HomebrewDashboardControllerTests {
         }
     }
 
-    @Test func performDelegatesToPreparationExecutor() async throws {
-        let fakeExecutor = FakeHomebrewPreparationExecutor()
-        let controller = HomebrewDashboardController(preparationExecutor: fakeExecutor)
-        let hackMiiOption = try requireHackMiiOption(in: controller)
-        fakeExecutor.updates = [
-            HomebrewPreparationStatusUpdate(
-                optionID: hackMiiOption.id,
-                newStatus: .readyToSave,
-                reason: .downloadCompleted
-            )
-        ]
-
-        select(hackMiiOption, in: controller)
-        await controller.perform(.download)
-
-        #expect(fakeExecutor.performedActions == [.download])
-        #expect(fakeExecutor.selectedOptionIDs == [[hackMiiOption.id]])
-        #expect(controller.status(for: hackMiiOption) == .readyToSave)
-    }
-
     @Test func performDownloadUpdatesHiddenSelectedOptions() async throws {
         let controller = downloadableHackMiiController()
         let hackMiiOption = try requireHackMiiOption(in: controller)
@@ -196,24 +143,6 @@ extension HomebrewDashboardControllerTests {
 
         #expect(visibleSources == expectedSources)
         #expect(controller.status(for: hackMiiOption) == .readyToSave)
-        #expect(controller.actionState == .readyToSave)
-    }
-
-    @Test func legacyDownloadedStatusStillOffersSaveAction() throws {
-        let controller = HomebrewDashboardController(
-            builtInHomebrewCatalog: BuiltInHomebrewCatalog(definitions: [
-                downloadableHackMiiDefinition()
-            ]),
-            preparationStateStore: preparationStateStore(
-                optionID: HomebrewOptionID.builtIn(.hackMii),
-                status: .downloaded
-            )
-        )
-        let hackMiiOption = try requireHackMiiOption(in: controller)
-
-        select(hackMiiOption, in: controller)
-
-        #expect(controller.status(for: hackMiiOption) == .downloaded)
         #expect(controller.actionState == .readyToSave)
     }
 
@@ -287,8 +216,8 @@ extension HomebrewDashboardControllerTests {
 
     @Test func hiddenSaveFailuresAreExplainedOnce() async throws {
         var preparationStateStore = HomebrewPreparationStateStore()
-        preparationStateStore[HomebrewOptionID.publicRecipe("setup-one")] = .readyToSave
-        preparationStateStore[HomebrewOptionID.publicRecipe("setup-two")] = .readyToSave
+        preparationStateStore.seed(.readyToSave, for: .publicRecipe("setup-one"))
+        preparationStateStore.seed(.readyToSave, for: .publicRecipe("setup-two"))
         let controller = HomebrewDashboardController(
             builtInHomebrewCatalog: catalogWithTwoSetupRequiredPublicRecipes(),
             preparationStateStore: preparationStateStore

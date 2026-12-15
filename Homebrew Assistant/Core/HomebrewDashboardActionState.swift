@@ -18,7 +18,6 @@ enum HomebrewDashboardActionState: Equatable {
     case needsSetup(optionName: String?)
     case readyToDownload
     case downloading
-    case readyToExtract
     case extracting
     case needsGeneratedArchiveFile
     case readyToSave
@@ -32,8 +31,6 @@ enum HomebrewDashboardActionState: Equatable {
             .setUp(optionName: optionName)
         case .readyToDownload:
             .download
-        case .readyToExtract:
-            .extract
         case .needsGeneratedArchiveFile:
             .chooseGeneratedArchive
         case .readyToSave:
@@ -52,8 +49,7 @@ enum HomebrewDashboardActionState: Equatable {
 
         return WorkflowBottomBarConfiguration(
             contextualActions: contextualActions,
-            canGoForwardOverride: contextualActions.isEmpty ? nil : false,
-            defaultAction: contextualActions.isEmpty ? nil : .contextualAction(index: contextualActions.startIndex)
+            canGoForwardOverride: contextualActions.isEmpty ? nil : false
         )
     }
 
@@ -77,7 +73,7 @@ enum HomebrewDashboardActionState: Equatable {
         switch self {
         case .downloading, .extracting, .saving:
             true
-        case .nothingSelected, .needsSetup, .readyToDownload, .readyToExtract, .needsGeneratedArchiveFile, .readyToSave, .failed, .complete:
+        case .nothingSelected, .needsSetup, .readyToDownload, .needsGeneratedArchiveFile, .readyToSave, .failed, .complete:
             false
         }
     }

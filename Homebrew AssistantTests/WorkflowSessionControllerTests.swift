@@ -78,7 +78,7 @@ struct WorkflowSessionControllerTests {
             "externaldrive.badge.gearshape",
             "sdcard"
         ])
-        #expect(sessionController.bottomBarState.configuration.defaultAction == .contextualAction(index: 0))
+        #expect(sessionController.bottomBarState.configuration.defaultAction == nil)
     }
 
     @Test func openingDiskUtilityImmediatelyUpdatesSDSelectionBottomBarState() {
@@ -89,7 +89,7 @@ struct WorkflowSessionControllerTests {
         sessionController.bottomBarState.configuration.contextualActions.first?.perform()
 
         #expect(sessionController.sdSelectionController.actionState == .unsupportedFilesystem(hasOpenedDiskUtility: true))
-        #expect(sessionController.bottomBarState.configuration.defaultAction == .contextualAction(index: 1))
+        #expect(sessionController.bottomBarState.configuration.defaultAction == nil)
     }
 
     @Test func changingFromReadyToUnavailableInvalidatesFixedSDCardStep() {
@@ -143,84 +143,6 @@ struct WorkflowSessionControllerTests {
         #expect(sessionController.bottomBarState.configuration.defaultAction == nil)
     }
 
-    @Test func movingFromDiskAccessToChooseHomebrewReconcilesPreparedState() throws {
-        let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
-        let payloadURL = URL(fileURLWithPath: "/tmp/hackmii.zip")
-        let extractedURL = URL(fileURLWithPath: "/tmp/extracted/builtIn-hackMii")
-        var reconciledStateStore = HomebrewPreparationStateStore()
-        reconciledStateStore[HomebrewOptionID.builtIn(.hackMii)] = .readyToSave
-        reconciledStateStore.setPreparedPayloadURL(
-            payloadURL,
-            for: HomebrewOptionID.builtIn(.hackMii)
-        )
-        reconciledStateStore.setExtractedPayloadDirectoryURL(
-            extractedURL,
-            for: HomebrewOptionID.builtIn(.hackMii)
-        )
-        let sessionController = makeSessionController(
-            metadata: readySecureDigitalMetadata(for: volumeURL),
-            preparationStateReconciler: FakeHomebrewPreparationStateReconciler(
-                reconciledState: ReconciledHomebrewPreparationState(
-                    selectedOptionIDs: [HomebrewOptionID.builtIn(.hackMii)],
-                    preparationStateStore: reconciledStateStore
-                )
-            )
-        )
-        let hackMiiOption = try #require(sessionController.homebrewDashboardController.visibleOptions.first { option in
-            option.source == .builtIn(.hackMii)
-        })
-
-        sessionController.sdSelectionController.handleVolumeSelection(.success([volumeURL]))
-        sessionController.goForward()
-
-        #expect(sessionController.homebrewDashboardController.isSelected(hackMiiOption))
-        #expect(sessionController.homebrewDashboardController.status(for: hackMiiOption) == .readyToSave)
-        #expect(sessionController.homebrewDashboardController.preparedPayloadURL(for: hackMiiOption) == payloadURL)
-        #expect(sessionController.homebrewDashboardController.extractedPayloadDirectoryURL(for: hackMiiOption) == extractedURL)
-        #expect(sessionController.bottomBarState.configuration.contextualActions.map(\.titleKey) == [
-            HomebrewPreparationAction.save.titleKey
-        ])
-    }
-
-    @Test func selectingChooseHomebrewStepReconcilesPreparedState() throws {
-        let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
-        let payloadURL = URL(fileURLWithPath: "/tmp/hackmii.zip")
-        let extractedURL = URL(fileURLWithPath: "/tmp/extracted/builtIn-hackMii")
-        var reconciledStateStore = HomebrewPreparationStateStore()
-        reconciledStateStore[HomebrewOptionID.builtIn(.hackMii)] = .readyToSave
-        reconciledStateStore.setPreparedPayloadURL(
-            payloadURL,
-            for: HomebrewOptionID.builtIn(.hackMii)
-        )
-        reconciledStateStore.setExtractedPayloadDirectoryURL(
-            extractedURL,
-            for: HomebrewOptionID.builtIn(.hackMii)
-        )
-        let sessionController = makeSessionController(
-            metadata: readySecureDigitalMetadata(for: volumeURL),
-            preparationStateReconciler: FakeHomebrewPreparationStateReconciler(
-                reconciledState: ReconciledHomebrewPreparationState(
-                    selectedOptionIDs: [HomebrewOptionID.builtIn(.hackMii)],
-                    preparationStateStore: reconciledStateStore
-                )
-            )
-        )
-        let hackMiiOption = try #require(sessionController.homebrewDashboardController.visibleOptions.first { option in
-            option.source == .builtIn(.hackMii)
-        })
-
-        sessionController.sdSelectionController.handleVolumeSelection(.success([volumeURL]))
-        sessionController.coordinator.select(.fixed(.chooseItems))
-
-        #expect(sessionController.homebrewDashboardController.isSelected(hackMiiOption))
-        #expect(sessionController.homebrewDashboardController.status(for: hackMiiOption) == .readyToSave)
-        #expect(sessionController.homebrewDashboardController.preparedPayloadURL(for: hackMiiOption) == payloadURL)
-        #expect(sessionController.homebrewDashboardController.extractedPayloadDirectoryURL(for: hackMiiOption) == extractedURL)
-        #expect(sessionController.bottomBarState.configuration.contextualActions.map(\.titleKey) == [
-            HomebrewPreparationAction.save.titleKey
-        ])
-    }
-
     @Test func selectingHomebrewDoesNotCompleteChooseHomebrewStep() {
         let sessionController = WorkflowSessionController()
         let hackMiiOption = sessionController.homebrewDashboardController.visibleOptions.first { option in
@@ -236,7 +158,7 @@ struct WorkflowSessionControllerTests {
         #expect(sessionController.coordinator.state(for: .fixed(.chooseItems)).status == .inProgress)
     }
 
-    @Test func selectingSetupRequiredHomebrewMakesNamedSetupTheDefaultBottomBarAction() {
+    @Test func selectingSetupRequiredHomebrewOffersSetupWithoutMakingItDefault() {
         let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
         let sessionController = makeSessionController(metadata: readySecureDigitalMetadata(for: volumeURL))
         let wilbrandOption = sessionController.homebrewDashboardController.visibleOptions.first { option in
@@ -258,7 +180,7 @@ struct WorkflowSessionControllerTests {
         #expect(sessionController.bottomBarState.configuration.contextualActions.map(\.titleArguments) == [
             HomebrewPreparationAction.setUp(optionName: "Wilbrand").titleArguments
         ])
-        #expect(sessionController.bottomBarState.configuration.defaultAction == .contextualAction(index: 0))
+        #expect(sessionController.bottomBarState.configuration.defaultAction == nil)
     }
 
     @Test func saveFailureDoesNotCompleteChooseHomebrewStep() async {
@@ -386,20 +308,17 @@ struct WorkflowSessionControllerTests {
 
     private func makeSessionController(
         metadata: DiskVolumeMetadata?,
-        homebrewDashboardController: HomebrewDashboardController? = nil,
-        preparationStateReconciler: (any HomebrewPreparationStateReconciling)? = nil
+        homebrewDashboardController: HomebrewDashboardController? = nil
     ) -> WorkflowSessionController {
         makeSessionController(
             metadataProvider: MutableDiskMetadataProvider(metadata: metadata),
-            homebrewDashboardController: homebrewDashboardController,
-            preparationStateReconciler: preparationStateReconciler
+            homebrewDashboardController: homebrewDashboardController
         )
     }
 
     private func makeSessionController(
         metadataProvider: MutableDiskMetadataProvider,
-        homebrewDashboardController: HomebrewDashboardController? = nil,
-        preparationStateReconciler: (any HomebrewPreparationStateReconciling)? = nil
+        homebrewDashboardController: HomebrewDashboardController? = nil
     ) -> WorkflowSessionController {
         let scopedAccessManager = ScopedAccessManager(accessSessionFactory: FakeSecurityScopedAccessSessionFactory())
         let sdCardValidationService = SDCardValidationService(metadataProvider: metadataProvider)
@@ -412,8 +331,7 @@ struct WorkflowSessionControllerTests {
         return WorkflowSessionController(
             coordinator: WorkflowCoordinator(),
             sdSelectionController: sdSelectionController,
-            homebrewDashboardController: homebrewDashboardController,
-            preparationStateReconciler: preparationStateReconciler
+            homebrewDashboardController: homebrewDashboardController
         )
     }
 
@@ -457,7 +375,7 @@ struct WorkflowSessionControllerTests {
         status: HomebrewPreparationStatus
     ) -> HomebrewPreparationStateStore {
         var preparationStateStore = HomebrewPreparationStateStore()
-        preparationStateStore[optionID] = status
+        preparationStateStore.seed(status, for: optionID)
         return preparationStateStore
     }
 

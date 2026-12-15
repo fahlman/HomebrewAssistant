@@ -16,7 +16,6 @@ final class HomebrewAssistantUITests: XCTestCase {
 
     func testAppLaunchesToDiskAccess() {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-testing"]
         app.launch()
 
         XCTAssertTrue(app.buttons["bottom.quit"].waitForExistence(timeout: 5))

@@ -32,7 +32,7 @@ struct SDSelectionControllerTests {
         #expect(configuration.contextualActions.map(\.systemImageName) == [
             "sdcard"
         ])
-        #expect(configuration.defaultAction == .contextualAction(index: 0))
+        #expect(configuration.defaultAction == nil)
     }
 
     @Test func chooseSDCardActionPresentsVolumeImporter() {
@@ -67,7 +67,7 @@ struct SDSelectionControllerTests {
             "externaldrive.badge.gearshape",
             "sdcard"
         ])
-        #expect(configuration.defaultAction == .contextualAction(index: 0))
+        #expect(configuration.defaultAction == nil)
     }
 
     @Test func openDiskUtilityTracksLaunchIntentForCurrentSelection() {
@@ -85,7 +85,7 @@ struct SDSelectionControllerTests {
         #expect(controller.actionState == .unsupportedFilesystem(hasOpenedDiskUtility: true))
     }
 
-    @Test func openedDiskUtilityUnsupportedFilesystemDefaultsToChooseSDCard() {
+    @Test func openedDiskUtilityLeavesNoDefault() {
         let configuration = SDSelectionActionState.unsupportedFilesystem(
             hasOpenedDiskUtility: true
         ).bottomBarConfiguration(controller: makeController(metadata: nil))
@@ -94,7 +94,7 @@ struct SDSelectionControllerTests {
             "sdSelection.openDiskUtility.button",
             "sdSelection.chooseSDCard.button"
         ])
-        #expect(configuration.defaultAction == .contextualAction(index: 1))
+        #expect(configuration.defaultAction == nil)
     }
 
     @Test func readySDCardSelectionHasReadyActionState() {

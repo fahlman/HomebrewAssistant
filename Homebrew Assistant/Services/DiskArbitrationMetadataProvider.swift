@@ -29,22 +29,26 @@ struct DiskArbitrationMetadataProvider: DiskMetadataProvider {
             return nil
         }
 
+        guard let mount = description[kDADiskDescriptionVolumePathKey as String] as? URL,
+              mount.standardizedFileURL.path == volumeURL.standardizedFileURL.path else { return nil }
         let localizedName = description[kDADiskDescriptionVolumeNameKey as String] as? String
         let protocolName = description[kDADiskDescriptionDeviceProtocolKey as String] as? String
         let fileSystemType = description[kDADiskDescriptionVolumeKindKey as String] as? String
         let volumeResourceValues = try? volumeURL.resourceValues(forKeys: [
+            .volumeIsReadOnlyKey,
             .volumeTotalCapacityKey,
             .volumeAvailableCapacityKey
         ])
         let totalCapacityBytes = volumeResourceValues?.volumeTotalCapacity.map(Int64.init)
         let availableCapacityBytes = volumeResourceValues?.volumeAvailableCapacity.map(Int64.init)
-        let isWritable = (description[kDADiskDescriptionMediaWritableKey as String] as? Bool) ?? false
+        let isWritable = (description[kDADiskDescriptionMediaWritableKey as String] as? Bool) == true
+            && volumeResourceValues?.volumeIsReadOnly == false
         let isRemovable = description[kDADiskDescriptionMediaRemovableKey as String] as? Bool
         let isEjectable = description[kDADiskDescriptionMediaEjectableKey as String] as? Bool
         let isInternal = description[kDADiskDescriptionDeviceInternalKey as String] as? Bool
 
         return DiskVolumeMetadata(
-            volumeURL: volumeURL,
+            volumeURL: mount,
             localizedName: localizedName,
             protocolName: protocolName,
             fileSystemType: fileSystemType,
