@@ -17,6 +17,7 @@ nonisolated struct HomebrewPreparationDiagnosticEvent: Equatable, Sendable {
 }
 
 nonisolated enum HomebrewPreparationDiagnosticAction: String, Equatable, Sendable {
+    case exportStarted, exportFailed, exportCancelled, exportVerified
     case downloadRequested, browserOpened, generatedArchiveSelectionRequested
     case generatedArchiveSelectionCancelled, generatedArchiveValidationFailed, generatedArchiveStored
     case extractionStarted, extractionCompleted, extractionFailed, downloadCompleted, downloadFailed

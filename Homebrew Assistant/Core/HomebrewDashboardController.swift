@@ -168,6 +168,24 @@ final class HomebrewDashboardController: ObservableObject {
         actionState.bottomBarConfiguration(controller: self)
     }
 
+    func exportSource(for review: PreparedFileReview) -> PreparedHomebrew? {
+        guard review.isExportable, let group = review.groups.first,
+              actionState == .readyToSave, selectedOptionIDs == [group.id],
+              let source = preparationStateStore.prepared(for: group.id),
+              source.files == group.files else { return nil }
+        return source
+    }
+
+    func recordExport(_ event: HomebrewPreparationDiagnosticAction) {
+        diagnosticsStore.record(action: event, option: selectedOptions.first)
+    }
+
+    func finishExport(_ review: PreparedFileReview) {
+        guard exportSource(for: review) != nil, let option = selectedOptions.first else { return }
+        recordExport(.exportVerified)
+        apply(.status(.saved, .saveCompleted), to: option)
+    }
+
     var preparationDiagnostics: [HomebrewPreparationDiagnosticEvent] {
         diagnosticsStore.events
     }

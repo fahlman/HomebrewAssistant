@@ -26,7 +26,17 @@ final class WorkflowSessionController: ObservableObject {
 
     @Published private(set) var bottomBarState: WorkflowBottomBarState
 
-    @Published var fileReview: PreparedFileReview?
+    @Published var fileReview: PreparedFileReview? {
+        didSet {
+            if oldValue?.id != fileReview?.id {
+                exportTask?.cancel()
+                exportTask = nil
+                exportState = .idle
+            }
+        }
+    }
+    @Published private(set) var exportState: SDExportState = .idle
+    private var exportTask: Task<Void, Never>?
     @Published var reviewUnavailable = false
 
     private var updatingReadiness = false
@@ -69,6 +79,47 @@ final class WorkflowSessionController: ObservableObject {
         fileReview = PreparedFileReview(volume: volume, groups: groups)
     }
 
+    @discardableResult
+    func writeAndVerify(reviewID: UUID) -> Task<Void, Never>? {
+        guard let review = fileReview, review.id == reviewID, exportTask == nil,
+              coordinator.selectedItem == .fixed(.chooseItems),
+              let source = homebrewDashboardController.exportSource(for: review) else { return nil }
+
+        exportState = .working(.init(phase: .checking, path: "", index: 0, count: review.fileCount))
+        homebrewDashboardController.recordExport(.exportStarted)
+        let task = Task { [weak self] in
+            let failure: SDExportError?
+            do {
+                try await SDExportService().export(review: review, prepared: source) { [weak self] in
+                    guard let self, self.fileReview?.id == reviewID else { throw CancellationError() }
+                    return try self.sdSelectionController.activeExportVolume()
+                } report: { [weak self] progress in
+                    guard self?.fileReview?.id == reviewID else { return }
+                    self?.exportState = .working(progress)
+                }
+                try Task.checkCancellation()
+                failure = nil
+            } catch {
+                failure = Task.isCancelled || error is CancellationError ? .cancelled : (error as? SDExportError ?? .io)
+            }
+            guard let self, self.fileReview?.id == reviewID else { return }
+            self.exportTask = nil
+            if let failure {
+                self.exportState = .failed(failure)
+                self.homebrewDashboardController.recordExport(failure == .cancelled ? .exportCancelled : .exportFailed)
+            } else {
+                self.exportState = .verified
+                self.homebrewDashboardController.finishExport(review)
+            }
+        }
+        exportTask = task
+        return task
+    }
+
+    func cancelExport() {
+        exportTask?.cancel()
+    }
+
     func goBack() {
         coordinator.goBack()
     }
@@ -101,7 +152,7 @@ final class WorkflowSessionController: ObservableObject {
         homebrewDashboardController.$actionState
             .dropFirst()
             .sink { [weak self] actionState in
-                self?.fileReview = nil
+                if actionState != .complete { self?.fileReview = nil }
                 self?.updateChooseHomebrewState(for: actionState)
                 self?.synchronizeBottomBarState(dashboardActionState: actionState)
             }

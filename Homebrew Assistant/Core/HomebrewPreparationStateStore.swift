@@ -77,4 +77,5 @@ nonisolated enum HomebrewPreparationStateTransitionReason: Equatable, Sendable {
     case extractionStarted
     case extractionCompleted
     case extractionFailed
+    case saveCompleted
 }

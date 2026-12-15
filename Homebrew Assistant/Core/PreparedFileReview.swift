@@ -43,6 +43,12 @@ nonisolated struct PreparedFileReview: Identifiable, Sendable {
         return nil
     }
 
+    // Only the built-in download has a pinned source digest. Never export
+    // unverified imports or silently omit items from a mixed selection.
+    var isExportable: Bool {
+        groups.count == 1 && groups.first?.id == .builtIn(.hackMii)
+    }
+
     var exceedsAvailableSpace: Bool {
         guard let available = volume.availableCapacityBytes else { return false }
         return totalBytes > available

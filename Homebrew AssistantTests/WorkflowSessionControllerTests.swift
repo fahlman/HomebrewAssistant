@@ -305,12 +305,12 @@ struct WorkflowSessionControllerTests {
     @Test func combinedReviewChecksForOverlappingPaths() async {
         let first = PreparedFileReview.Group(
             id: .publicRecipe("one"), name: "One",
-            files: [PreparedFile(path: "Notes/task.txt", byteCount: 5)]
+            files: [PreparedFile(path: "Notes/task.txt", byteCount: 5, sha256: Data())]
         )
         for path in ["notes/task.txt", "Notes/task.txt", "Notes", "Notes/task.txt/page", "Notes/other"] {
             let second = PreparedFileReview.Group(
                 id: .publicRecipe("two"), name: "Two",
-                files: [PreparedFile(path: path, byteCount: 12)]
+                files: [PreparedFile(path: path, byteCount: 12, sha256: Data())]
             )
             let review = PreparedFileReview(volume: reviewCard(), groups: [first, second])
             let conflict = await review.firstConflictingPath()

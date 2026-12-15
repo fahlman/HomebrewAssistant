@@ -1,5 +1,6 @@
 // Write checked regular files into an unpublished, per-attempt directory.
 import Foundation
+import CryptoKit
 
 nonisolated protocol HomebrewArchiveExtracting: Sendable {
     func extractArchive(in attempt: PreparationAttempt, for option: HomebrewOption) async throws -> PreparedHomebrew
@@ -23,6 +24,7 @@ nonisolated struct StagedHomebrewArchiveExtractor: HomebrewArchiveExtracting {
         )
         let root = attempt.output
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        var files: [PreparedFile] = []
         for file in zip.files {
             try Task.checkCancellation()
             let target = root.appendingPathComponent(file.path, isDirectory: false)
@@ -30,20 +32,25 @@ nonisolated struct StagedHomebrewArchiveExtractor: HomebrewArchiveExtracting {
                 throw CocoaError(.fileReadCorruptFile)
             }
             try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try extract(file, from: zip, to: target)
+            let digest = try extract(file, from: zip, to: target)
+            files.append(PreparedFile(path: file.path, byteCount: file.byteCount, sha256: digest))
         }
         try Task.checkCancellation()
-        let files = zip.files.map { PreparedFile(path: $0.path, byteCount: $0.byteCount) }
         return PreparedHomebrew(attempt: attempt, files: files)
     }
 
-    private func extract(_ file: CheckedZIP.File, from zip: CheckedZIP, to target: URL) throws {
+    private func extract(_ file: CheckedZIP.File, from zip: CheckedZIP, to target: URL) throws -> Data {
         try Data().write(to: target, options: .withoutOverwriting)
         let output = try FileHandle(forWritingTo: target)
         var closed = false
         defer { if !closed { try? output.close() } }
-        try zip.read(file) { try output.write(contentsOf: $0) }
+        var hash = SHA256()
+        try zip.read(file) { bytes in
+            hash.update(data: bytes)
+            try output.write(contentsOf: bytes)
+        }
         try output.close()
         closed = true
+        return Data(hash.finalize())
     }
 }

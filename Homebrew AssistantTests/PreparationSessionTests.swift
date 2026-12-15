@@ -1,5 +1,6 @@
 // Exercise the production staging and ZIP reader with temporary fixtures only.
 import Foundation
+import CryptoKit
 import Testing
 import ZIPFoundation
 @testable import Homebrew_Assistant
@@ -139,7 +140,7 @@ extension HomebrewDashboardControllerTests {
             let option = HomebrewOption(definition: definition)
             if name == "boot.elf" {
                 let result = try await reader.extractArchive(in: attempt, for: option)
-                #expect(result.files == [PreparedFile(path: "boot.elf", byteCount: 7)])
+                #expect(result.files == [PreparedFile(path: "boot.elf", byteCount: 7, sha256: Data(SHA256.hash(data: Data("fixture".utf8))))])
             } else {
                 await #expect(throws: CocoaError.self) {
                     try await reader.extractArchive(in: attempt, for: option)

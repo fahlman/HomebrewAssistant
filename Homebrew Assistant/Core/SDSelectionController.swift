@@ -138,6 +138,20 @@ final class SDSelectionController: ObservableObject {
         }
     }
 
+    func activeExportVolume() throws -> DiskVolumeMetadata {
+        #if DEBUG
+        if let simulatedCard {
+            guard let metadata = simulatedCard.metadata else { throw SDExportError.unavailable }
+            return metadata
+        }
+        #endif
+        guard scopedAccessManager.isAccessingSelectedVolume,
+              let url = scopedAccessManager.selectedVolumeURL,
+              case .ready(let metadata) = sdCardValidationService.readiness(for: url)
+        else { throw SDExportError.unavailable }
+        return metadata
+    }
+
     func revalidateSelectedVolume() {
         #if DEBUG
         if simulatedCard != nil { refreshSimulation(); return }

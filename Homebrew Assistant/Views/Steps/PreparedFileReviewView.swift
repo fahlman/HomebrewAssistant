@@ -4,6 +4,7 @@ internal import SwiftUI
 
 struct PreparedFileReviewView: View {
     let review: PreparedFileReview
+    @ObservedObject var session: WorkflowSessionController
     @State private var conflictingPath: String?
     @Environment(\.dismiss) private var dismiss
 
@@ -39,7 +40,7 @@ struct PreparedFileReviewView: View {
                 }
                 .monospacedDigit()
             }
-            if review.exceedsAvailableSpace {
+            if review.exceedsAvailableSpace && session.exportState != .verified {
                 Label(String(localized: "chooseHomebrew.review.spaceWarning"), systemImage: "exclamationmark.triangle")
                     .foregroundStyle(AppStatusStyle.failureForeground)
             }
@@ -76,21 +77,63 @@ struct PreparedFileReviewView: View {
             }
             .listStyle(.inset)
             .accessibilityIdentifier("review.preparedFiles")
-            HStack(spacing: 24) {
-                Text(String(localized: "chooseHomebrew.review.readOnly"))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer()
-                Button(String(localized: "chooseHomebrew.review.close")) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                    .accessibilityIdentifier("review.close")
-            }
+            exportFooter
         }
+        .interactiveDismissDisabled(session.exportState.isWorking)
         .task(id: review.id) {
             conflictingPath = await review.firstConflictingPath()
         }
         .padding(24)
-        .frame(minWidth: 520, idealWidth: 600, minHeight: 420, idealHeight: 520)
+        .frame(minWidth: 540, idealWidth: 620, minHeight: 480, idealHeight: 560)
+    }
+
+    private var exportFooter: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            switch session.exportState {
+            case .idle:
+                if review.isExportable {
+                    Text(String(localized: "export.explanation"))
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(String(localized: "export.reviewOnly"))
+                        .foregroundStyle(.secondary)
+                }
+            case .working(let progress):
+                ProgressView(value: progress.fraction) {
+                    HStack {
+                        Text(progress.phase.title)
+                        Text(verbatim: progress.path).lineLimit(1).truncationMode(.middle)
+                        Spacer()
+                        Text(verbatim: "\(progress.index + 1) / \(progress.count)").monospacedDigit()
+                    }
+                }
+            case .failed(let failure):
+                Label(failure.message, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(AppStatusStyle.failureForeground)
+                Text(String(localized: "export.partial")).foregroundStyle(.secondary)
+            case .verified:
+                Label(String(localized: "export.success"), systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(AppStatusStyle.successForeground)
+            }
+            HStack {
+                Spacer()
+                if session.exportState.isWorking {
+                    Button(String(localized: "export.cancel"), action: session.cancelExport)
+                        .keyboardShortcut(.cancelAction)
+                } else {
+                    Button(String(localized: "chooseHomebrew.review.close")) { dismiss() }
+                        .keyboardShortcut(.cancelAction)
+                        .accessibilityIdentifier("review.close")
+                    if review.isExportable && session.exportState != .verified {
+                        Button(String(localized: "export.write")) {
+                            session.writeAndVerify(reviewID: review.id)
+                        }
+                        .accessibilityIdentifier("review.write")
+                    }
+                }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func bytes(_ count: Int64?) -> String {

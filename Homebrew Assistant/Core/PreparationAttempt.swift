@@ -9,7 +9,7 @@ nonisolated final class PreparationAttempt: Sendable {
     var output: URL { directory.appending(path: "files", directoryHint: .isDirectory) }
 
     init(parent: URL = FileManager.default.temporaryDirectory) throws {
-        let url = parent.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let url = parent.resolvingSymlinksInPath().appending(path: UUID().uuidString, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(
             at: url, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700]
         )
@@ -54,4 +54,5 @@ nonisolated struct PreparedHomebrew: Sendable {
 nonisolated struct PreparedFile: Equatable, Sendable {
     let path: String
     let byteCount: Int64
+    let sha256: Data
 }

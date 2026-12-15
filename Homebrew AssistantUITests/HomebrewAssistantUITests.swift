@@ -41,6 +41,16 @@ final class HomebrewAssistantUITests: XCTestCase {
         next.click()
         // The first window query requires Quit, which becomes Back after navigation.
         XCTAssertTrue(app.buttons["bottom.back"].waitForExistence(timeout: 5))
+        let toggle = app.descendants(matching: .any)["homebrew.option.toggle.builtIn:hackMii"]
+        let download = app.buttons["bottom.contextual.chooseHomebrew.download.button"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertFalse(download.exists)
+        toggle.click()
+        XCTAssertTrue(download.waitForExistence(timeout: 5))
+        XCTAssertTrue(download.isEnabled)
+        XCTAssertFalse(app.buttons["bottom.next"].isEnabled)
+        toggle.click()
+        XCTAssertTrue(download.waitForNonExistence(timeout: 5))
         #endif
     }
 }

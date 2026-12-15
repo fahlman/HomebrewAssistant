@@ -33,13 +33,22 @@ struct DiskArbitrationMetadataProvider: DiskMetadataProvider {
               mount.standardizedFileURL.path == volumeURL.standardizedFileURL.path else { return nil }
         let localizedName = description[kDADiskDescriptionVolumeNameKey as String] as? String
         let protocolName = description[kDADiskDescriptionDeviceProtocolKey as String] as? String
-        let fileSystemType = description[kDADiskDescriptionVolumeKindKey as String] as? String
-        let volumeResourceValues = try? volumeURL.resourceValues(forKeys: [
+        var fileSystemType = description[kDADiskDescriptionVolumeKindKey as String] as? String
+        let freshURL = URL(fileURLWithPath: mount.path, isDirectory: true)
+        let volumeResourceValues = try? freshURL.resourceValues(forKeys: [
+            .volumeLocalizedFormatDescriptionKey,
             .volumeUUIDStringKey,
             .volumeIsReadOnlyKey,
             .volumeTotalCapacityKey,
             .volumeAvailableCapacityKey
         ])
+        // The driver name alone also covers other FAT variants. Only promote
+        // it when macOS explicitly identifies this volume as FAT32.
+        if fileSystemType?.lowercased() == "msdos",
+           volumeResourceValues?.volumeLocalizedFormatDescription?.uppercased()
+            .split(whereSeparator: { !$0.isLetter && !$0.isNumber }).contains("FAT32") == true {
+            fileSystemType = "fat32"
+        }
         let totalCapacityBytes = volumeResourceValues?.volumeTotalCapacity.map(Int64.init)
         let availableCapacityBytes = volumeResourceValues?.volumeAvailableCapacity.map(Int64.init)
         let isWritable = (description[kDADiskDescriptionMediaWritableKey as String] as? Bool) == true

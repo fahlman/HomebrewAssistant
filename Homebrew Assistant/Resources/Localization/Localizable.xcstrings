@@ -273,17 +273,6 @@
         }
       }
     },
-    "chooseHomebrew.review.readOnly" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This preview shows staged files. Saving to the SD card is unavailable in this build."
-          }
-        }
-      }
-    },
     "chooseHomebrew.review.conflict" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -335,6 +324,193 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The temporary card is unavailable. Create a new simulated card."
+          }
+        }
+      }
+    },
+    "export.error.unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The selected card is no longer available or its identity changed. Select the card again."
+          }
+        }
+      }
+    },
+    "export.error.unsupported" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS could not confirm FAT32. Choose a FAT32 SD card."
+          }
+        }
+      }
+    },
+    "export.error.invalid" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The prepared files changed or contain an unsupported name. Prepare them again."
+          }
+        }
+      }
+    },
+    "export.error.conflict" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An existing file or folder conflicts with this selection. Choose another card or review its contents in Finder."
+          }
+        }
+      }
+    },
+    "export.error.space" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is not enough confirmed free space for the new files."
+          }
+        }
+      }
+    },
+    "export.error.io" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The copy could not finish. Check the card’s connection, write protection and free space."
+          }
+        }
+      }
+    },
+    "export.error.verification" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The files on the card could not be verified. Check the card before using it."
+          }
+        }
+      }
+    },
+    "export.error.cancelled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writing stopped."
+          }
+        }
+      }
+    },
+    "export.checking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking"
+          }
+        }
+      }
+    },
+    "export.copying" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copying"
+          }
+        }
+      }
+    },
+    "export.verifying" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifying"
+          }
+        }
+      }
+    },
+    "export.explanation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files will use the paths shown above. Existing files are never replaced. Matching files are kept and verified."
+          }
+        }
+      }
+    },
+    "export.reviewOnly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only verified downloads can be written. This selection includes a review-only item."
+          }
+        }
+      }
+    },
+    "export.cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "export.write" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write & Verify"
+          }
+        }
+      }
+    },
+    "export.success" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All files on the selected card were verified."
+          }
+        }
+      }
+    },
+    "export.partial" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completed files may remain. You can retry with the same card."
           }
         }
       }

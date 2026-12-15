@@ -36,7 +36,9 @@ struct ContentView: View {
             }
         }
         .sheet(item: $sessionController.fileReview) { review in
-            PreparedFileReviewView(review: review)
+            PreparedFileReviewView(
+                review: review, session: sessionController
+            )
         }
         .alert(String(localized: "chooseHomebrew.review.unavailable"), isPresented: $sessionController.reviewUnavailable) {
             Button(String(localized: "chooseHomebrew.review.close"), role: .cancel) {}
