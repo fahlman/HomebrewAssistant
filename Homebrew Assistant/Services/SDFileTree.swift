@@ -9,7 +9,7 @@ nonisolated struct SDFileTree {
     private static let directoryFlags = O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC
 
     init(_ url: URL) throws {
-        let fd = open(url.path, Self.directoryFlags | O_NOFOLLOW_ANY)
+        let fd = open(url.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW_ANY)
         guard fd >= 0 else { throw SDExportError.unavailable }
         root = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         identity = try Self.info(root)
