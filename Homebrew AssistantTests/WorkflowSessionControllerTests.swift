@@ -23,7 +23,8 @@ struct WorkflowSessionControllerTests {
 
         #expect(sessionController.coordinator.workflowItems == [
             .fixed(.sdCardSelection),
-            .fixed(.chooseItems)
+            .fixed(.chooseItems),
+            .fixed(.finished)
         ])
         #expect(sessionController.sdSelectionController.readiness == nil)
         #expect(sessionController.homebrewDashboardController.visibleOptions.map(\.source) == [

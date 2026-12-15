@@ -1,0 +1,156 @@
+// Exercise the production file service with inert data and isolated directories.
+import CryptoKit
+import Foundation
+import Testing
+@testable import Homebrew_Assistant
+
+@MainActor
+struct SDExportTests {
+    private struct Fixture {
+        let temporary: PreparationAttempt
+        let prepared: PreparedHomebrew
+        let review: PreparedFileReview
+        let bytes = Data(repeating: 41, count: 140_000)
+        var root: URL { temporary.directory }
+        var output: URL { root.appending(path: "Notes/one.txt") }
+
+        init() throws {
+            let destination = try PreparationAttempt()
+            let source = try PreparationAttempt()
+            let bytes = self.bytes
+            let files = ["Notes/one.txt", "Notes/two.txt"].map {
+                PreparedFile(path: $0, byteCount: Int64(bytes.count), sha256: Data(SHA256.hash(data: bytes)))
+            }
+            try FileManager.default.createDirectory(at: source.output.appending(path: "Notes"), withIntermediateDirectories: true)
+            for file in files { try bytes.write(to: source.output.appending(path: file.path)) }
+            temporary = destination
+            prepared = PreparedHomebrew(attempt: source, files: files)
+            review = PreparedFileReview(volume: Self.volume(destination.directory), groups: [
+                .init(id: .builtIn(.hackMii), name: "Sample", files: files)
+            ])
+        }
+
+        static func volume(_ root: URL, uuid: String = "A", free: Int64 = 1_000_000,
+                           format: String = "fat32", internalDisk: Bool? = false) -> DiskVolumeMetadata {
+            DiskVolumeMetadata(volumeURL: root, volumeUUID: uuid, protocolName: "Secure Digital",
+                               fileSystemType: format, availableCapacityBytes: free,
+                               isWritable: true, isRemovable: true, isInternal: internalDisk)
+        }
+
+        func run(_ report: SDExportService.Report = { _ in }) async throws {
+            let volume = review.volume
+            try await SDExportService().export(review: review, prepared: prepared, volume: { volume }, report: report)
+        }
+    }
+
+    @Test func copiesAndVerifiesThenReusesMatchingFiles() async throws {
+        let fixture = try Fixture()
+        var phases: [SDExportProgress.Phase] = []
+        try await fixture.run { phases.append($0.phase) }
+        #expect(phases == [.checking, .checking, .copying, .copying, .verifying, .verifying])
+        #expect(try Data(contentsOf: fixture.output) == fixture.bytes)
+        phases = []
+        try await fixture.run { phases.append($0.phase) }
+        #expect(phases == [.checking, .checking, .verifying, .verifying])
+    }
+
+    @Test func laterConflictPreventsAnyWrite() async throws {
+        let fixture = try Fixture()
+        let conflict = fixture.root.appending(path: "Notes/two.txt")
+        try FileManager.default.createDirectory(at: conflict.deletingLastPathComponent(), withIntermediateDirectories: false)
+        let original = Data(repeating: 3, count: fixture.bytes.count)
+        try original.write(to: conflict)
+        await #expect(throws: SDExportError.conflict) { try await fixture.run() }
+        #expect(!FileManager.default.fileExists(atPath: fixture.output.path))
+        #expect(try Data(contentsOf: conflict) == original)
+    }
+
+    @Test func verificationCatchesSameSizeChange() async throws {
+        let fixture = try Fixture()
+        let output = fixture.output
+        let changed = Data(repeating: 0, count: fixture.bytes.count)
+        await #expect(throws: SDExportError.verification) {
+            try await fixture.run { progress in
+                if progress.phase == .verifying && progress.index == 0 {
+                    do { try changed.write(to: output) } catch { Issue.record(error) }
+                }
+            }
+        }
+    }
+
+    @Test func linkParentIsRejected() async throws {
+        let fixture = try Fixture()
+        let outside = try PreparationAttempt()
+        try FileManager.default.createSymbolicLink(at: fixture.root.appending(path: "Notes"), withDestinationURL: outside.directory)
+        await #expect(throws: SDExportError.conflict) { try await fixture.run() }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: outside.directory.path).isEmpty)
+    }
+
+    @Test func changedCardSpaceOrFormatStopsBeforeWriting() async throws {
+        let fixture = try Fixture()
+        let root = fixture.root
+        for current in [Fixture.volume(root, uuid: "B"), Fixture.volume(root, free: 1),
+                        Fixture.volume(root, format: "msdos"), Fixture.volume(root, internalDisk: true),
+                        Fixture.volume(root, internalDisk: nil)] {
+            await #expect(throws: SDExportError.self) {
+                try await SDExportService().export(review: fixture.review, prepared: fixture.prepared,
+                                                   volume: { current }, report: { _ in })
+            }
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: root.path).isEmpty)
+    }
+
+    @Test func cancellationLeavesCompletedFilesAndRetryVerifiesAll() async throws {
+        let fixture = try Fixture()
+        let task = Task {
+            try await fixture.run { update in
+                if update.phase == .copying && update.index == 1 {
+                    withUnsafeCurrentTask { $0?.cancel() }
+                }
+            }
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(try Data(contentsOf: fixture.output) == fixture.bytes)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: fixture.output.deletingLastPathComponent().path) == ["one.txt"])
+        try await fixture.run()
+    }
+
+    #if DEBUG
+    @Test func nextUnlocksOnlyAfterVerificationAndStartOverResets() async throws {
+        let fixture = try Fixture()
+        var store = HomebrewPreparationStateStore()
+        store.publish(fixture.prepared, for: .builtIn(.hackMii))
+        let dashboard = HomebrewDashboardController(preparationStateStore: store)
+        let session = WorkflowSessionController(homebrewDashboardController: dashboard)
+        session.sdSelectionController.selectSimulatedCard()
+        session.goForward()
+        let option = try #require(dashboard.visibleOptions.first { $0.id == .builtIn(.hackMii) })
+        dashboard.setOption(option, isSelected: true)
+        let action = try #require(session.bottomBarState.configuration.contextualActions.first)
+        action.perform()
+        let first = try #require(session.fileReview)
+        session.fileReview = nil
+        #expect(!session.bottomBarState.canGoForward)
+        action.perform()
+        let review = try #require(session.fileReview)
+        #expect(session.writeAndVerify(reviewID: first.id) == nil)
+        let task = try #require(session.writeAndVerify(reviewID: review.id))
+        #expect(session.writeAndVerify(reviewID: review.id) == nil)
+        #expect(!session.bottomBarState.canGoForward)
+        await task.value
+        #expect(session.exportState == .verified)
+        #expect(dashboard.status(for: option) == .saved)
+        #expect(try Data(contentsOf: review.volume.volumeURL.appending(path: "Notes/one.txt")) == fixture.bytes)
+        session.fileReview = nil
+        #expect(session.bottomBarState.canGoForward)
+        session.goForward()
+        #expect(session.coordinator.selectedItem == .fixed(.finished))
+        #expect(session.receipt?.fileCount == 2)
+        let restart = try #require(session.bottomBarState.configuration.contextualActions.first)
+        restart.perform()
+        #expect(session.coordinator.selectedItem == .fixed(.sdCardSelection))
+        #expect(session.receipt == nil)
+        #expect(!FileManager.default.fileExists(atPath: review.volume.volumeURL.path))
+    }
+    #endif
+}

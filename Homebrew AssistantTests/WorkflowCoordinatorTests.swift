@@ -19,7 +19,8 @@ struct WorkflowCoordinatorTests {
 
         #expect(coordinator.workflowItems == [
             .fixed(.sdCardSelection),
-            .fixed(.chooseItems)
+            .fixed(.chooseItems),
+            .fixed(.finished)
         ])
     }
 
@@ -59,7 +60,7 @@ struct WorkflowCoordinatorTests {
         #expect(!coordinator.canSelect(.fixed(.chooseItems)))
     }
 
-    @Test func completedChooseHomebrewDoesNotAddForwardStep() {
+    @Test func completedChooseHomebrewUnlocksSummary() {
         let coordinator = WorkflowCoordinator()
 
         coordinator.setWorkflowItem(.fixed(.sdCardSelection), isCompleted: true)
@@ -71,6 +72,9 @@ struct WorkflowCoordinatorTests {
         coordinator.setWorkflowItem(.fixed(.chooseItems), isCompleted: true)
 
         #expect(coordinator.isCompleted(.fixed(.chooseItems)))
+        #expect(coordinator.canGoForward)
+        coordinator.goForward()
+        #expect(coordinator.selectedItem == .fixed(.finished))
         #expect(!coordinator.canGoForward)
     }
 
@@ -88,7 +92,8 @@ struct WorkflowCoordinatorTests {
 
         #expect(coordinator.workflowItems == [
             .fixed(.sdCardSelection),
-            .fixed(.chooseItems)
+            .fixed(.chooseItems),
+            .fixed(.finished)
         ])
         #expect(coordinator.selectedItemID == sdCardItem.id)
         #expect(coordinator.state(for: sdCardItem).status == .notStarted)

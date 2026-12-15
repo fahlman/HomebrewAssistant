@@ -22,8 +22,13 @@ final class HomebrewAssistantUITests: XCTestCase {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
         let instance = try await NSWorkspace.shared.openApplication(at: url, configuration: configuration)
-        defer { instance.terminate() }
         let app = XCUIApplication(url: url)
+        defer {
+            if NSWorkspace.shared.frontmostApplication?.processIdentifier == instance.processIdentifier {
+                app.typeKey("q", modifierFlags: .command)
+            }
+            if !instance.isTerminated { instance.terminate() }
+        }
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5), "Homebrew Assistant stayed in the background")
 
         let window = app.windows.containing(.button, identifier: "bottom.quit").firstMatch

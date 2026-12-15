@@ -26,7 +26,8 @@ struct ContentView: View {
                 WorkflowDetailView(
                     coordinator: sessionController.coordinator,
                     sdSelectionController: sessionController.sdSelectionController,
-                    homebrewDashboardController: sessionController.homebrewDashboardController
+                    homebrewDashboardController: sessionController.homebrewDashboardController,
+                    receipt: sessionController.receipt
                 )
                 BottomNavigationView(
                     state: sessionController.bottomBarState,

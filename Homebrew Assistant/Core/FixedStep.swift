@@ -18,6 +18,7 @@ import Foundation
 enum FixedStep: String, CaseIterable, Identifiable, Hashable {
     case sdCardSelection
     case chooseItems
+    case finished
 
     var id: String { rawValue }
 
@@ -27,6 +28,8 @@ enum FixedStep: String, CaseIterable, Identifiable, Hashable {
             "workflow.fixedStep.grantDiskAccess.title"
         case .chooseItems:
             "workflow.fixedStep.chooseHomebrew.title"
+        case .finished:
+            "workflow.finished.title"
         }
     }
 
@@ -36,6 +39,8 @@ enum FixedStep: String, CaseIterable, Identifiable, Hashable {
             "sdcard"
         case .chooseItems:
             "checklist"
+        case .finished:
+            "checkmark.circle"
         }
     }
 
@@ -45,6 +50,8 @@ enum FixedStep: String, CaseIterable, Identifiable, Hashable {
             0
         case .chooseItems:
             1
+        case .finished:
+            2
         }
     }
 }

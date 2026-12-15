@@ -515,6 +515,39 @@
         }
       }
     },
+    "workflow.finished.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish"
+          }
+        }
+      }
+    },
+    "workflow.finished.restart" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Over"
+          }
+        }
+      }
+    },
+    "workflow.finished.ejectHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eject the card in Finder before removing it."
+          }
+        }
+      }
+    },
     "chooseHomebrew.review.close" : {
       "extractionState" : "manual",
       "localizations" : {

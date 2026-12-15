@@ -37,6 +37,7 @@ final class WorkflowSessionController: ObservableObject {
     }
     @Published private(set) var exportState: SDExportState = .idle
     private var exportTask: Task<Void, Never>?
+    @Published private(set) var receipt: PreparedFileReview?
     @Published var reviewUnavailable = false
 
     private var updatingReadiness = false
@@ -108,6 +109,7 @@ final class WorkflowSessionController: ObservableObject {
                 self.exportState = .failed(failure)
                 self.homebrewDashboardController.recordExport(failure == .cancelled ? .exportCancelled : .exportFailed)
             } else {
+                self.receipt = review
                 self.exportState = .verified
                 self.homebrewDashboardController.finishExport(review)
             }
@@ -130,6 +132,9 @@ final class WorkflowSessionController: ObservableObject {
 
     private func handleSelectedStepChange(to selectedItem: WorkflowItem?) {
         fileReview = nil
+        if selectedItem == .fixed(.finished), receipt != nil {
+            coordinator.mark(.fixed(.finished), as: StepState(status: .completed))
+        }
         if selectedItem == .fixed(.sdCardSelection), !updatingReadiness {
             sdSelectionController.revalidateSelectedVolume()
         }
@@ -209,6 +214,14 @@ final class WorkflowSessionController: ObservableObject {
             }
 
             return homebrewDashboardController.bottomBarConfiguration
+        case .fixed(.finished):
+            return WorkflowBottomBarConfiguration(contextualActions: [
+                WorkflowStepAction(titleKey: "workflow.finished.restart", systemImageName: "arrow.counterclockwise") { [weak self] in
+                    self?.homebrewDashboardController.endSession()
+                    self?.sdSelectionController.reset()
+                    self?.coordinator.resetWorkflow()
+                }
+            ])
         case nil:
             return .automatic
         }
@@ -242,6 +255,10 @@ final class WorkflowSessionController: ObservableObject {
     }
 
     private func updateChooseHomebrewState(for actionState: HomebrewDashboardActionState) {
+        if actionState != .complete {
+            receipt = nil
+            coordinator.mark(.fixed(.finished), as: StepState(status: .notStarted))
+        }
         let stepState = stepState(for: actionState)
         let isCompleted = stepState.status == .completed
         if coordinator.isCompleted(.fixed(.chooseItems)) != isCompleted {

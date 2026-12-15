@@ -178,7 +178,8 @@ final class WorkflowCoordinator: ObservableObject {
     private static func fixedItems() -> [WorkflowItem] {
         [
             .fixed(.sdCardSelection),
-            .fixed(.chooseItems)
+            .fixed(.chooseItems),
+            .fixed(.finished)
         ]
     }
 }

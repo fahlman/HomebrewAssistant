@@ -19,6 +19,8 @@ struct WorkflowDetailView: View {
     @ObservedObject var sdSelectionController: SDSelectionController
     @ObservedObject var homebrewDashboardController: HomebrewDashboardController
 
+    let receipt: PreparedFileReview?
+
     var body: some View {
         ScrollView {
             Group {
@@ -54,6 +56,29 @@ struct WorkflowDetailView: View {
             DiskAccessView(controller: sdSelectionController)
         case .chooseItems:
             HomebrewDashboardView(controller: homebrewDashboardController)
+        case .finished:
+            if let receipt {
+                VStack(alignment: .leading, spacing: 14) {
+                    Label(String(localized: "export.success"), systemImage: "checkmark.circle.fill")
+                        .font(.title2.weight(.semibold))
+                        .accessibilityAddTraits(.isHeader)
+                    Text(verbatim: receipt.volume.displayName).font(.headline)
+                    ForEach(receipt.groups) { group in
+                        Text(verbatim: group.name)
+                    }
+                    LabeledContent(String(localized: "chooseHomebrew.review.files"), value: receipt.fileCount.formatted())
+                    LabeledContent(String(localized: "chooseHomebrew.review.size"), value: receipt.totalBytes.formatted(.byteCount(style: .file)))
+                    #if DEBUG
+                    if sdSelectionController.simulatedCard != nil {
+                        Text(String(localized: "sdSelection.simulated.help"))
+                    } else {
+                        Text(String(localized: "workflow.finished.ejectHelp"))
+                    }
+                    #else
+                    Text(String(localized: "workflow.finished.ejectHelp"))
+                    #endif
+                }
+            }
         }
     }
 }
