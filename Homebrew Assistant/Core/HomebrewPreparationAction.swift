@@ -410,8 +410,8 @@ struct ImmediateHomebrewPreparationExecutor: HomebrewPreparationExecutor {
                         continuation.yield(
                             HomebrewPreparationStatusUpdate(
                                 optionID: option.id,
-                                newStatus: .saved,
-                                reason: .saveCompleted
+                                newStatus: .failed(message: String(localized: "chooseHomebrew.save.notImplemented")),
+                                reason: .saveFailed
                             )
                         )
                     }

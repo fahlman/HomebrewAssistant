@@ -110,4 +110,5 @@ nonisolated enum HomebrewPreparationStateTransitionReason: Equatable, Sendable {
     case reconciled
     case saveStarted
     case saveCompleted
+    case saveFailed
 }

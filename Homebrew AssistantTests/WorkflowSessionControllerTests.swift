@@ -261,7 +261,7 @@ struct WorkflowSessionControllerTests {
         #expect(sessionController.bottomBarState.configuration.defaultAction == .contextualAction(index: 0))
     }
 
-    @Test func completingSelectedHomebrewCompletesChooseHomebrewStep() async {
+    @Test func saveFailureDoesNotCompleteChooseHomebrewStep() async {
         let sessionController = makeSessionControllerWithReadyToSaveHackMii()
         let hackMiiOption = sessionController.homebrewDashboardController.visibleOptions.first { option in
             option.source == .builtIn(.hackMii)
@@ -273,9 +273,9 @@ struct WorkflowSessionControllerTests {
         sessionController.homebrewDashboardController.setOption(hackMiiOption, isSelected: true)
         await sessionController.homebrewDashboardController.perform(.save)
 
-        #expect(sessionController.homebrewDashboardController.actionState == .complete)
-        #expect(sessionController.coordinator.isCompleted(.fixed(.chooseItems)))
-        #expect(sessionController.coordinator.state(for: .fixed(.chooseItems)).status == .completed)
+        #expect(sessionController.homebrewDashboardController.actionState == .failed)
+        #expect(!sessionController.coordinator.isCompleted(.fixed(.chooseItems)))
+        #expect(sessionController.coordinator.state(for: .fixed(.chooseItems)).status == .failed)
     }
 
     @Test func failedHomebrewPreparationMarksChooseHomebrewStepFailed() async {
@@ -324,7 +324,7 @@ struct WorkflowSessionControllerTests {
         #expect(sessionController.bottomBarState.configuration.contextualActions.isEmpty)
     }
 
-    @Test func completedSelectedHomebrewClearsDashboardBottomBarActions() async {
+    @Test func failedSaveClearsDashboardBottomBarActions() async {
         let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
         let sessionController = makeSessionController(
             metadata: readySecureDigitalMetadata(for: volumeURL),
@@ -347,7 +347,7 @@ struct WorkflowSessionControllerTests {
         #expect(sessionController.bottomBarState.configuration.defaultAction == nil)
     }
 
-    @Test func changingCompletedHomebrewSelectionInvalidatesChooseHomebrewStep() async {
+    @Test func changingFailedHomebrewSelectionKeepsChooseHomebrewIncomplete() async {
         let sessionController = makeSessionControllerWithReadyToSaveHackMii()
         let hackMiiOption = sessionController.homebrewDashboardController.visibleOptions.first { option in
             option.source == .builtIn(.hackMii)
@@ -362,7 +362,7 @@ struct WorkflowSessionControllerTests {
 
         sessionController.homebrewDashboardController.setOption(hackMiiOption, isSelected: true)
         await sessionController.homebrewDashboardController.perform(.save)
-        #expect(sessionController.coordinator.isCompleted(.fixed(.chooseItems)))
+        #expect(!sessionController.coordinator.isCompleted(.fixed(.chooseItems)))
 
         sessionController.homebrewDashboardController.setOption(wilbrandOption, isSelected: true)
 

@@ -178,6 +178,17 @@
         }
       }
     },
+    "chooseHomebrew.save.notImplemented" : {
+      "comment" : "Failure explanation shown after Save, while writing to the SD card is not built yet.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving to the selected SD card is not implemented yet."
+          }
+        }
+      }
+    },
     "chooseHomebrew.setupNamed.button" : {
       "comment" : "Button title for setting up one selected homebrew item. The placeholder is the homebrew name.",
       "extractionState" : "stale",

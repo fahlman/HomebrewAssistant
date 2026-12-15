@@ -6,6 +6,7 @@
 //  preparation state, and bottom-bar action policy.
 //  Owns: Dashboard filter state, sort state, visible option ordering,
 //  selection updates, selected option derivation, preparation status storage/mapping,
+//  failure explanations for selections the filter hides,
 //  preparation transition recording, explicit dashboard action state, explicit
 //  completion state, and Choose Homebrew bottom-bar configuration.
 //  Does not own: Homebrew option rendering, bottom-bar rendering, recipe
@@ -32,6 +33,7 @@ final class HomebrewDashboardController: ObservableObject {
     private let builtInHomebrewCatalog: BuiltInHomebrewCatalog
     private let diagnosticsStore: HomebrewPreparationDiagnosticsStore
     private let preparationExecutor: any HomebrewPreparationExecutor
+    private var suppressedReconciledOptionIDs: Set<HomebrewOption.ID>
 
     init(
         builtInHomebrewCatalog: BuiltInHomebrewCatalog? = nil,
@@ -61,6 +63,7 @@ final class HomebrewDashboardController: ObservableObject {
         )
         self.actionState = .nothingSelected
         self.preparationTransitions = []
+        self.suppressedReconciledOptionIDs = []
         synchronizeActionState()
     }
 
@@ -68,6 +71,23 @@ final class HomebrewDashboardController: ObservableObject {
         availableOptions
             .filter { selectedCategoryFilter.includes($0.category) }
             .sorted(using: selectedSortMode)
+    }
+
+    /// Why selected homebrew failed, for cards the current filter hides. Actions
+    /// include hidden selections, so their failures still need an explanation.
+    /// Derived, so it can't go stale. A message a visible card already shows is
+    /// left out.
+    var hiddenFailureMessages: [String] {
+        var shownMessages = Set(visibleOptions.compactMap { status(for: $0).failureMessage })
+
+        return selectedOptions.compactMap { option in
+            guard let message = status(for: option).failureMessage,
+                  shownMessages.insert(message).inserted else {
+                return nil
+            }
+
+            return message
+        }
     }
 
     func status(for option: HomebrewOption) -> HomebrewPreparationStatus {
@@ -159,6 +179,10 @@ final class HomebrewDashboardController: ObservableObject {
         applyCleanupActions(reconciledState.cleanupActions)
 
         for option in availableOptions where reconciledOptionIDs.contains(option.id) {
+            guard !suppressedReconciledOptionIDs.contains(option.id) else {
+                continue
+            }
+
             selectedOptionIDs.insert(option.id)
             setPreparationStatus(
                 reconciledState.preparationStateStore[option.id],
@@ -293,6 +317,7 @@ final class HomebrewDashboardController: ObservableObject {
         if isSelected {
             guard !selectedOptionIDs.contains(option.id) else { return }
 
+            suppressedReconciledOptionIDs.remove(option.id)
             selectedOptionIDs.insert(option.id)
 
             let storedStatus = preparationStateStore[option.id]
@@ -315,6 +340,7 @@ final class HomebrewDashboardController: ObservableObject {
 
             clearPreparationStatus(for: option, reason: .deselected)
             selectedOptionIDs.remove(option.id)
+            suppressedReconciledOptionIDs.insert(option.id)
         }
 
         synchronizeActionState()
