@@ -78,6 +78,59 @@ struct SDExportTests {
         }
     }
 
+    @Test func stagedChangesStopBeforeAnyPublication() async throws {
+        let fixture = try Fixture()
+        let changed = fixture.prepared.attempt.output.appending(path: "Notes/two.txt")
+        try Data(repeating: 2, count: fixture.bytes.count).write(to: changed)
+        await #expect(throws: SDExportError.invalid) { try await fixture.run() }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: fixture.root.path).isEmpty)
+    }
+
+    @Test func lateArrivalCannotBeReplaced() async throws {
+        let fixture = try Fixture()
+        let path = fixture.output
+        let original = Data("kept".utf8)
+        await #expect(throws: SDExportError.conflict) {
+            try await fixture.run { progress in
+                if progress.phase == .copying && progress.index == 0 {
+                    do {
+                        try FileManager.default.createDirectory(at: path.deletingLastPathComponent(), withIntermediateDirectories: false)
+                        try original.write(to: path, options: .withoutOverwriting)
+                    } catch { Issue.record(error) }
+                }
+            }
+        }
+        #expect(try Data(contentsOf: path) == original)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: path.deletingLastPathComponent().path) == ["one.txt"])
+    }
+
+    @Test func cardChangeBetweenFilesStopsPublication() async throws {
+        let fixture = try Fixture()
+        let provider = MutableDiskMetadataProvider(metadata: fixture.review.volume)
+        let replacement = Fixture.volume(fixture.root, uuid: "replacement")
+        await #expect(throws: SDExportError.unavailable) {
+            try await SDExportService().export(review: fixture.review, prepared: fixture.prepared) {
+                try #require(provider.metadata)
+            } report: { update in
+                if update.phase == .copying && update.index == 1 { provider.metadata = replacement }
+            }
+        }
+        #expect(try Data(contentsOf: fixture.output) == fixture.bytes)
+        #expect(!FileManager.default.fileExists(atPath: fixture.root.appending(path: "Notes/two.txt").path))
+    }
+
+    @Test func mixedSelectionCannotExportAPartialResult() async throws {
+        let fixture = try Fixture()
+        let current = fixture.review.volume
+        let extra = PreparedFileReview.Group(id: .publicRecipe("unverified"), name: "Other", files: fixture.prepared.files)
+        let review = PreparedFileReview(volume: current, groups: fixture.review.groups + [extra])
+        await #expect(throws: SDExportError.invalid) {
+            try await SDExportService().export(review: review, prepared: fixture.prepared,
+                                               volume: { current }, report: { _ in })
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: fixture.root.path).isEmpty)
+    }
+
     @Test func linkParentIsRejected() async throws {
         let fixture = try Fixture()
         let outside = try PreparationAttempt()

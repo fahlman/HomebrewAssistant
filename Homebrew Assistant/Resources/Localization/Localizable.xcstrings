@@ -548,6 +548,17 @@
         }
       }
     },
+    "export.done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
     "chooseHomebrew.review.close" : {
       "extractionState" : "manual",
       "localizations" : {

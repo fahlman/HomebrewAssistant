@@ -321,11 +321,15 @@ Examples:
 
 The app must never silently continue after a trust, validation, extraction, write, or verification failure.
 
-### Current Limit
+### Current implementation
 
-Review Files opens a read-only summary when every selected item has a prepared result. The summary includes filtered-out items, the card name and mount point, refreshed capacity and available space, and staged paths and byte counts grouped by item. It warns when file contents alone exceed available space or paths conflict between selected items. These sizes exclude filesystem overhead. Closing the summary preserves preparation. Changing the card or selection invalidates the summary.
+Choose Homebrew opens Review Files when every selected item is prepared, including items hidden by a filter. The sheet refreshes the card identity, displays the paths relative to its root, and shows sizes and available space. Closing the sheet retains preparation. Next stays disabled until verification succeeds.
 
-Writing to the SD card is not built yet ([issue #80](https://github.com/fahlman/HomebrewAssistant/issues/80)). Review Files shows the staged inventory only. It does not inspect files already on the card, authorize writes or mark Choose Homebrew complete.
+Write & Verify is an explicit, non-default action for the built-in checksum-pinned download. Imports and mixed selections are review-only. Before writing, the app checks scoped access, the original mount and volume identity, removable Secure Digital media, writable external storage, confirmed FAT32, paths, staged hashes, existing files and capacity. It keeps identical files and refuses replacements. Size estimates exclude filesystem overhead. A full card or an I/O error can still interrupt a copy.
+
+The app publishes each new file separately and reopens all final files to verify length and SHA-256. Cancellation or failure can leave completed files and directories on the card. A retry verifies those files again. After successful verification, Done closes the sheet and Next opens Finish. Eject physical cards in Finder. Start Over clears the session.
+
+Debug builds offer Use Simulated SD Card on the first screen. Each window owns an isolated temporary folder. Changing the card, starting over or closing the window removes that folder. Simulation exercises copying and verification without testing physical media, FAT32 behavior or sandbox access to a removable volume.
 
 ## Safety Principles
 

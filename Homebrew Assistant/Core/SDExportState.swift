@@ -5,7 +5,7 @@ import Foundation
 enum SDExportState: Equatable {
     case idle
     case working(SDExportProgress)
-    case failed(SDExportError)
+    case failed(SDExportError, path: String?)
     case verified
 
     var isWorking: Bool {

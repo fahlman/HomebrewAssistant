@@ -64,6 +64,7 @@ struct LocalizationTests {
             "workflow.finished.title",
             "workflow.finished.restart",
             "workflow.finished.ejectHelp",
+            "export.done",
             "chooseHomebrew.review.close",
             "chooseHomebrew.review.conflict",
             "chooseHomebrew.review.unavailable",

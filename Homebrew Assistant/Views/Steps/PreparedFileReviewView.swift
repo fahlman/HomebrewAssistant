@@ -107,9 +107,12 @@ struct PreparedFileReviewView: View {
                         Text(verbatim: "\(progress.index + 1) / \(progress.count)").monospacedDigit()
                     }
                 }
-            case .failed(let failure):
+            case .failed(let failure, let path):
                 Label(failure.message, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(AppStatusStyle.failureForeground)
+                if let path {
+                    Text(verbatim: path).lineLimit(2).truncationMode(.middle).textSelection(.enabled)
+                }
                 Text(String(localized: "export.partial")).foregroundStyle(.secondary)
             case .verified:
                 Label(String(localized: "export.success"), systemImage: "checkmark.circle.fill")
@@ -121,7 +124,9 @@ struct PreparedFileReviewView: View {
                     Button(String(localized: "export.cancel"), action: session.cancelExport)
                         .keyboardShortcut(.cancelAction)
                 } else {
-                    Button(String(localized: "chooseHomebrew.review.close")) { dismiss() }
+                    Button(session.exportState == .verified
+                           ? String(localized: "export.done")
+                           : String(localized: "chooseHomebrew.review.close")) { dismiss() }
                         .keyboardShortcut(.cancelAction)
                         .accessibilityIdentifier("review.close")
                     if review.isExportable && session.exportState != .verified {

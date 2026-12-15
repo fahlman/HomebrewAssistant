@@ -106,7 +106,14 @@ final class WorkflowSessionController: ObservableObject {
             guard let self, self.fileReview?.id == reviewID else { return }
             self.exportTask = nil
             if let failure {
-                self.exportState = .failed(failure)
+                let path: String?
+                if case .working(let progress) = self.exportState,
+                   [.invalid, .conflict, .verification, .io].contains(failure), !progress.path.isEmpty {
+                    path = progress.path
+                } else {
+                    path = nil
+                }
+                self.exportState = .failed(failure, path: path)
                 self.homebrewDashboardController.recordExport(failure == .cancelled ? .exportCancelled : .exportFailed)
             } else {
                 self.receipt = review

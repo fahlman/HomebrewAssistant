@@ -37,6 +37,12 @@ When a file header and this document disagree, update whichever one is stale. Fo
 
 The dashboard tracks one active operation per option and accepts updates only from that operation. Each operation owns a private temporary directory through `PreparationAttempt`. The executor imports or downloads into it. The `CheckedZIP` reader checks archive paths, including implied directories, before extraction begins. It verifies byte counts and CRCs as the extractor streams regular files to the private directory. The extractor returns a completed file list. Only that result can publish readiness. A deselected option drops its result. No path is recovered from an earlier launch.
 
+## Export ownership
+
+The workflow session binds an explicit write request to the open review and cancels it if that review becomes invalid. The dashboard retains the prepared files until verified completion. The selection controller confirms current access and supplies fresh volume metadata. Only Debug builds can substitute an app-created temporary directory with a checked filesystem identity.
+
+`SDExportService` checks the manifest, streams copies, and verifies final file hashes. `SDFileTree` traverses by directory descriptor and publishes temporary files with exclusive rename. The review sheet presents progress, errors and cancellation. It never opens files itself.
+
 ## Core Principles
 
 - Each Swift file should have a narrow, explicit purpose.
