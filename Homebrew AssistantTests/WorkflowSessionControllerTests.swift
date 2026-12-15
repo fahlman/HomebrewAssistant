@@ -1,210 +1,68 @@
-//
-//  WorkflowSessionControllerTests.swift
-//  Homebrew Assistant Tests
-//
-//  Purpose: Verifies active workflow session controller wiring.
-//  Covers: Session controller construction, selected-step bottom-bar state
-//  snapshots, synchronization from SD card readiness into fixed workflow-step
-//  completion state, and synchronization from Choose Homebrew dashboard
-//  completion into fixed workflow-step completion state.
-//  Does not cover: SwiftUI layout, sidebar rendering, native button rendering,
-//  native scoped access, native disk metadata lookup, downloads, staging, or
-//  file writes.
-//
-
+// Exercise dashboard lifetime and card replacement independently of the UI.
 import Foundation
 import Testing
 @testable import Homebrew_Assistant
 
 @MainActor
 struct WorkflowSessionControllerTests {
-    @Test func sessionCreatesSharedControllers() {
-        let sessionController = WorkflowSessionController()
-
-        #expect(sessionController.coordinator.workflowItems == [
-            .fixed(.sdCardSelection),
-            .fixed(.chooseItems)
-        ])
-        #expect(sessionController.sdSelectionController.readiness == nil)
-        #expect(sessionController.homebrewDashboardController.visibleOptions.map(\.source) == [
-            .builtIn(.wilbrand),
-            .builtIn(.hackMii)
-        ])
-    }
-
-    @Test func readySDCardSelectionCompletesFixedSDCardStep() {
-        let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
-        let sessionController = makeSessionController(metadata: readySecureDigitalMetadata(for: volumeURL))
-
-        sessionController.sdSelectionController.handleVolumeSelection(.success([volumeURL]))
-
-        #expect(sessionController.coordinator.isCompleted(.fixed(.sdCardSelection)))
-        #expect(sessionController.coordinator.canSelect(.fixed(.chooseItems)))
-    }
-
-    @Test func readySDCardSelectionMakesNextTheDefaultBottomBarAction() {
-        let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
-        let sessionController = makeSessionController(metadata: readySecureDigitalMetadata(for: volumeURL))
-
-        sessionController.sdSelectionController.handleVolumeSelection(.success([volumeURL]))
-
-        #expect(sessionController.bottomBarState.canGoForward)
-        #expect(sessionController.bottomBarState.configuration.defaultAction == .next)
-    }
-
-    @Test func unavailableSDCardSelectionDoesNotCompleteFixedSDCardStep() {
-        let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
-        let sessionController = makeSessionController(metadata: unsupportedFilesystemSecureDigitalMetadata(for: volumeURL))
-
-        sessionController.sdSelectionController.handleVolumeSelection(.success([volumeURL]))
-
-        #expect(!sessionController.coordinator.isCompleted(.fixed(.sdCardSelection)))
-        #expect(!sessionController.coordinator.canSelect(.fixed(.chooseItems)))
-        #expect(sessionController.coordinator.state(for: .fixed(.sdCardSelection)).status == .failed)
-    }
-
-    @Test func unavailableSDCardSelectionOffersDiskUtilityBeforeChooseSDCard() {
-        let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
-        let sessionController = makeSessionController(metadata: unsupportedFilesystemSecureDigitalMetadata(for: volumeURL))
-
-        sessionController.sdSelectionController.handleVolumeSelection(.success([volumeURL]))
-
-        #expect(!sessionController.bottomBarState.canGoForward)
-        #expect(sessionController.bottomBarState.configuration.contextualActions.map(\.titleKey) == [
-            "sdSelection.openDiskUtility.button",
-            "sdSelection.chooseSDCard.button"
-        ])
-        #expect(sessionController.bottomBarState.configuration.contextualActions.map(\.systemImageName) == [
-            "externaldrive.badge.gearshape",
-            "sdcard"
-        ])
-        #expect(sessionController.bottomBarState.configuration.defaultAction == nil)
-    }
-
-    @Test func openingDiskUtilityLeavesNoDefaultAction() {
-        let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
-        let sessionController = makeSessionController(metadata: unsupportedFilesystemSecureDigitalMetadata(for: volumeURL))
-
-        sessionController.sdSelectionController.handleVolumeSelection(.success([volumeURL]))
-        sessionController.bottomBarState.configuration.contextualActions.first?.perform()
-
-        #expect(sessionController.sdSelectionController.actionState == .unsupportedFilesystem)
-        #expect(sessionController.bottomBarState.configuration.defaultAction == nil)
-    }
-
-    @Test func changingFromReadyToUnavailableInvalidatesFixedSDCardStep() {
-        let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
-        let metadataProvider = MutableDiskMetadataProvider(metadata: readySecureDigitalMetadata(for: volumeURL))
-        let sessionController = makeSessionController(metadataProvider: metadataProvider)
-
-        sessionController.sdSelectionController.handleVolumeSelection(.success([volumeURL]))
-        #expect(sessionController.coordinator.isCompleted(.fixed(.sdCardSelection)))
-
-        metadataProvider.metadata = unsupportedFilesystemSecureDigitalMetadata(for: volumeURL)
-        sessionController.sdSelectionController.handleVolumeSelection(.success([volumeURL]))
-
-        #expect(!sessionController.coordinator.isCompleted(.fixed(.sdCardSelection)))
-        #expect(sessionController.coordinator.selectedItemID == WorkflowItem.fixed(.sdCardSelection).id)
-    }
-
-    @Test func returningToDiskAccessRevalidatesSelectedSDCard() {
-        let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
-        let metadataProvider = MutableDiskMetadataProvider(metadata: readySecureDigitalMetadata(for: volumeURL))
-        let sessionController = makeSessionController(metadataProvider: metadataProvider)
-
-        sessionController.sdSelectionController.handleVolumeSelection(.success([volumeURL]))
-        sessionController.goForward()
-        #expect(sessionController.coordinator.selectedItem == .fixed(.chooseItems))
-
-        metadataProvider.metadata = unsupportedFilesystemSecureDigitalMetadata(for: volumeURL)
-        sessionController.goBack()
-
-        #expect(sessionController.coordinator.selectedItem == .fixed(.sdCardSelection))
-        #expect(sessionController.sdSelectionController.readiness == .unavailable(
-            reason: .unsupportedFileSystem,
-            metadata: unsupportedFilesystemSecureDigitalMetadata(for: volumeURL)
-        ))
-        #expect(!sessionController.coordinator.isCompleted(.fixed(.sdCardSelection)))
-        #expect(!sessionController.coordinator.canSelect(.fixed(.chooseItems)))
-        #expect(!sessionController.bottomBarState.canGoForward)
-    }
-
-    @Test func replacingCardAtSameMountResetsPreparationButRevisitingDoesNot() throws {
-        let url = URL(fileURLWithPath: "/Volumes/TestSD")
-        func metadata(_ uuid: String) -> DiskVolumeMetadata {
-            DiskVolumeMetadata(volumeURL: url, volumeUUID: uuid, protocolName: "Secure Digital",
-                               fileSystemType: "msdos", isWritable: true, isRemovable: true, isInternal: true)
-        }
-        let provider = MutableDiskMetadataProvider(metadata: metadata("first"))
-        let session = makeSessionController(metadataProvider: provider)
-        session.sdSelectionController.handleVolumeSelection(.success([url]))
-        session.goForward()
+    @Test func browsingBeforeChoosingACardDoesNotEnableDownloads() throws {
+        let session = makeSessionControllerWithDownloadableHackMii()
         let dashboard = session.homebrewDashboardController
-        let option = try #require(dashboard.visibleOptions.first)
+        let option = try #require(dashboard.visibleOptions.first { $0.id == .builtIn(.hackMii) })
         dashboard.setOption(option, isSelected: true)
-        session.goBack()
+        #expect(session.volume == nil)
+        #expect(session.actions.isEmpty)
+        session.presentCardPicker()
+        session.cancelCardPicker()
+        #expect(session.cardPicker == nil)
         #expect(dashboard.isSelected(option))
-        provider.metadata = metadata("replacement")
-        session.sdSelectionController.revalidateSelectedVolume()
-        #expect(!dashboard.isSelected(option))
-        #expect(session.coordinator.canGoForward)
+        #expect(session.actions.isEmpty)
     }
 
-    @Test func movingToChooseHomebrewRefreshesBottomBarState() {
-        let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
-        let sessionController = makeSessionController(metadata: readySecureDigitalMetadata(for: volumeURL))
-
-        sessionController.sdSelectionController.handleVolumeSelection(.success([volumeURL]))
-        sessionController.goForward()
-
-        #expect(sessionController.coordinator.selectedItem == .fixed(.chooseItems))
-        #expect(sessionController.bottomBarState.canGoBack)
-        #expect(!sessionController.bottomBarState.canGoForward)
-        #expect(sessionController.bottomBarState.configuration.contextualActions.isEmpty)
-        #expect(sessionController.bottomBarState.configuration.defaultAction == nil)
+    @Test func rejectedOrCancelledReplacementPreservesPreparedFiles() throws {
+        let session = try readyReviewSession(MutableDiskMetadataProvider(metadata: reviewCard()))
+        let active = session.sdSelectionController
+        let review = try #require(session.fileReview)
+        session.presentCardPicker()
+        let picker = try #require(session.cardPicker)
+        session.presentCardPicker()
+        picker.handleVolumeSelection(.success([]))
+        session.acceptCard(picker)
+        #expect(session.cardPicker === picker)
+        session.cancelCardPicker()
+        #expect(session.sdSelectionController === active)
+        #expect(session.volume == review.volume)
+        #expect(session.fileReview?.id == review.id)
+        #expect(session.actions.first?.titleKey == "export.write")
     }
 
-    @Test func selectingHomebrewDoesNotCompleteChooseHomebrewStep() {
-        let sessionController = WorkflowSessionController()
-        let hackMiiOption = sessionController.homebrewDashboardController.visibleOptions.first { option in
-            option.source == .builtIn(.hackMii)
-        }
-
-        #expect(hackMiiOption != nil)
-        guard let hackMiiOption else { return }
-
-        sessionController.homebrewDashboardController.setOption(hackMiiOption, isSelected: true)
-
-        #expect(!sessionController.coordinator.isCompleted(.fixed(.chooseItems)))
-        #expect(sessionController.coordinator.state(for: .fixed(.chooseItems)).status == .inProgress)
+    #if DEBUG
+    @Test func acceptingNewCardReleasesOldCardAndIgnoresLateSelections() throws {
+        let session = try readyReviewSession(MutableDiskMetadataProvider(metadata: reviewCard()))
+        let old = session.sdSelectionController
+        session.presentCardPicker()
+        let stale = try #require(session.cardPicker)
+        session.cancelCardPicker()
+        session.presentCardPicker()
+        let current = try #require(session.cardPicker)
+        stale.selectSimulatedCard()
+        session.acceptCard(stale)
+        #expect(session.sdSelectionController === old)
+        current.selectSimulatedCard()
+        session.acceptCard(current)
+        #expect(session.cardPicker == nil)
+        #expect(session.sdSelectionController === current)
+        #expect(old.selectedVolumeURL == nil)
+        #expect(session.fileReview == nil)
+        #expect(session.homebrewDashboardController.actionState == .nothingSelected)
+        let directory = try #require(session.volume?.volumeURL)
+        session.endSession()
+        #expect(session.volume == nil)
+        #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
+    #endif
 
-    @Test func selectingSetupRequiredHomebrewOffersSetupWithoutMakingItDefault() {
-        let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
-        let sessionController = makeSessionController(metadata: readySecureDigitalMetadata(for: volumeURL))
-        let wilbrandOption = sessionController.homebrewDashboardController.visibleOptions.first { option in
-            option.source == .builtIn(.wilbrand)
-        }
-
-        #expect(wilbrandOption != nil)
-        guard let wilbrandOption else { return }
-
-        sessionController.sdSelectionController.handleVolumeSelection(.success([volumeURL]))
-        sessionController.goForward()
-        sessionController.homebrewDashboardController.setOption(wilbrandOption, isSelected: true)
-
-        #expect(sessionController.bottomBarState.canGoBack)
-        #expect(!sessionController.bottomBarState.canGoForward)
-        #expect(sessionController.bottomBarState.configuration.contextualActions.map(\.titleKey) == [
-            HomebrewPreparationAction.setUp(optionName: "Wilbrand").titleKey
-        ])
-        #expect(sessionController.bottomBarState.configuration.contextualActions.map(\.titleArguments) == [
-            HomebrewPreparationAction.setUp(optionName: "Wilbrand").titleArguments
-        ])
-        #expect(sessionController.bottomBarState.configuration.defaultAction == nil)
-    }
-
-    @Test func failedHomebrewPreparationMarksChooseHomebrewStepFailed() async {
+    @Test func failedPreparationDoesNotOfferWrite() async {
         let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
         let sessionController = makeSessionController(
             metadata: readySecureDigitalMetadata(for: volumeURL),
@@ -226,15 +84,14 @@ struct WorkflowSessionControllerTests {
         guard let hackMiiOption else { return }
 
         sessionController.sdSelectionController.handleVolumeSelection(.success([volumeURL]))
-        sessionController.goForward()
         sessionController.homebrewDashboardController.setOption(hackMiiOption, isSelected: true)
         await sessionController.homebrewDashboardController.perform(.download)
 
         #expect(sessionController.homebrewDashboardController.actionState == .failed)
-        #expect(sessionController.coordinator.state(for: .fixed(.chooseItems)).status == .failed)
+        #expect(sessionController.fileReview == nil)
     }
 
-    @Test func busyHomebrewPreparationDisablesForwardAndContextualActions() {
+    @Test func busyPreparationHasNoActions() {
         let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
         let sessionController = makeSessionController(
             metadata: readySecureDigitalMetadata(for: volumeURL),
@@ -242,41 +99,16 @@ struct WorkflowSessionControllerTests {
         )
 
         sessionController.sdSelectionController.handleVolumeSelection(.success([volumeURL]))
-        sessionController.goForward()
 
         #expect(sessionController.homebrewDashboardController.actionState == .downloading)
-        #expect(!sessionController.bottomBarState.canGoForward)
-        #expect(sessionController.bottomBarState.configuration.canGoForwardOverride == false)
-        #expect(sessionController.bottomBarState.configuration.contextualActions.isEmpty)
+        #expect(sessionController.actions.isEmpty)
     }
-
-    #if DEBUG
-    @Test func simulatedCardIsWindowLocalAndExpiresWhenReset() throws {
-        let first = WorkflowSessionController()
-        let other = WorkflowSessionController()
-        let card = first.sdSelectionController
-        card.selectSimulatedCard()
-        let url = try #require(card.selectedVolumeURL)
-        #expect(!card.scopedAccessManager.isAccessingSelectedVolume)
-        #expect(first.bottomBarState.canGoForward)
-        #expect(!other.bottomBarState.canGoForward)
-        first.goForward()
-        #expect(first.coordinator.selectedItem == .fixed(.chooseItems))
-        first.goBack()
-        #expect(card.selectedVolumeURL == url)
-        card.reset()
-        #expect(!FileManager.default.fileExists(atPath: url.path))
-        #expect(!first.bottomBarState.canGoForward)
-    }
-    #endif
 
     @Test func dashboardRefreshesCapacityWithoutReviewStep() throws {
         let provider = MutableDiskMetadataProvider(metadata: reviewCard())
         let session = try readyReviewSession(provider)
-        let action = try #require(session.bottomBarState.configuration.contextualActions.first)
+        let action = try #require(session.actions.first)
         #expect(action.titleKey == "export.write")
-        #expect(!session.bottomBarState.showsNext)
-        #expect(session.bottomBarState.configuration.defaultAction == nil)
 
         provider.metadata = reviewCard(available: 6)
         session.sdSelectionController.revalidateSelectedVolume()
@@ -285,8 +117,6 @@ struct WorkflowSessionControllerTests {
         #expect(review.totalBytes == 7)
         #expect(review.fileCount == 1)
         #expect(review.exceedsAvailableSpace)
-        #expect(!session.coordinator.isCompleted(.fixed(.chooseItems)))
-        #expect(!session.bottomBarState.canGoForward)
 
         #expect(session.homebrewDashboardController.actionState == .readyToSave)
         provider.metadata = reviewCard(available: 7)
@@ -299,7 +129,7 @@ struct WorkflowSessionControllerTests {
         #expect(session.fileReview == nil)
         action.perform()
         #expect(session.fileReview == nil)
-        #expect(session.bottomBarState.configuration.contextualActions.isEmpty)
+        #expect(session.actions.isEmpty)
     }
 
     @Test func combinedReviewChecksForOverlappingPaths() async {
@@ -324,16 +154,15 @@ struct WorkflowSessionControllerTests {
         for replacement in [nil, reviewCard(id: "another"), reviewCard(id: nil)] {
             let provider = MutableDiskMetadataProvider(metadata: reviewCard())
             let session = try readyReviewSession(provider)
-            let action = try #require(session.bottomBarState.configuration.contextualActions.first)
+            let action = try #require(session.actions.first)
             provider.metadata = replacement
             session.sdSelectionController.revalidateSelectedVolume()
             action.perform()
             #expect(session.fileReview == nil)
             #expect(session.exportState == .idle)
             #expect(session.homebrewDashboardController.actionState == .nothingSelected)
-            #expect(!session.coordinator.isCompleted(.fixed(.chooseItems)))
             if replacement == nil {
-                #expect(session.coordinator.selectedItem == .fixed(.sdCardSelection))
+                #expect(session.volume == nil)
             }
         }
     }
@@ -362,7 +191,6 @@ struct WorkflowSessionControllerTests {
         let session = makeSessionController(metadataProvider: provider, homebrewDashboardController: dashboard)
         let volume = try #require(provider.metadata)
         session.sdSelectionController.handleVolumeSelection(.success([volume.volumeURL]))
-        session.goForward()
         let option = try #require(dashboard.visibleOptions.first { $0.source == .builtIn(.hackMii) })
         dashboard.setOption(option, isSelected: true)
         return session
@@ -398,7 +226,6 @@ struct WorkflowSessionControllerTests {
         )
 
         return WorkflowSessionController(
-            coordinator: WorkflowCoordinator(),
             sdSelectionController: sdSelectionController,
             homebrewDashboardController: homebrewDashboardController
         )

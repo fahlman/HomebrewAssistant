@@ -21,7 +21,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Available Homebrew"
+            "value" : "Choose Homebrew"
           }
         }
       }
@@ -225,6 +225,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Expanded size"
+          }
+        }
+      }
+    },
+    "sdSelection.change.button" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Card…"
+          }
+        }
+      }
+    },
+    "sdSelection.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No SD card selected"
           }
         }
       }
@@ -728,46 +750,13 @@
         }
       }
     },
-    "navigation.back" : {
-      "comment" : "Button title for moving to the previous workflow step.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Back"
-          }
-        }
-      }
-    },
-    "navigation.next" : {
-      "comment" : "Button title for moving to the next workflow step.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next"
-          }
-        }
-      }
-    },
-    "navigation.quit" : {
-      "comment" : "Button title for quitting the app from the first workflow step.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quit"
-          }
-        }
-      }
-    },
     "sdSelection.accessPrompt.message" : {
       "comment" : "Message in the SD access prompt explaining why the app needs scoped access to the selected SD card.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Homebrew Assistant requires access to your SD card. Click Choose SD Card…, select your SD card, then click Open."
+            "value" : "Select the SD card itself in the sidebar, then click Open. Homebrew Assistant needs access to copy files to the card and verify them."
           }
         }
       }
@@ -778,7 +767,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disk Access Required"
+            "value" : "Choose Your SD Card"
           }
         }
       }
@@ -978,7 +967,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Click Next to continue."
+            "value" : "The card is ready to use."
           }
         }
       }
@@ -1027,64 +1016,6 @@
         }
       }
     },
-    "workflow.action.startNewWorkflow" : {
-      "comment" : "Button title for clearing the current session and starting over.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start New Workflow"
-          }
-        }
-      }
-    },
-    "workflow.detail.noStepSelected.description" : {
-      "comment" : "Description shown when no workflow step is selected.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select a workflow step to continue."
-          }
-        }
-      }
-    },
-    "workflow.detail.noStepSelected.title" : {
-      "comment" : "Title shown when no workflow step is selected.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Step Selected"
-          }
-        }
-      }
-    },
-    "workflow.fixedStep.chooseHomebrew.title" : {
-      "comment" : "Workflow step title for choosing homebrew components.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose Homebrew"
-          }
-        }
-      }
-    },
-    "workflow.fixedStep.grantDiskAccess.title" : {
-      "comment" : "Workflow step title for granting sandbox disk access to the SD card.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grant Disk Access"
-          }
-        }
-      }
-    },
     "workflow.internal.hackMii.title" : {
       "comment" : "Title for the app-owned HackMii internal workflow.",
       "localizations" : {
@@ -1103,90 +1034,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wilbrand"
-          }
-        }
-      }
-    },
-    "workflow.stepStatus.completed" : {
-      "comment" : "Displayed status for a completed workflow step.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Completed"
-          }
-        }
-      }
-    },
-    "workflow.stepStatus.failed" : {
-      "comment" : "Displayed status for a failed workflow step.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Failed"
-          }
-        }
-      }
-    },
-    "workflow.stepStatus.inProgress" : {
-      "comment" : "Displayed status for a workflow step in progress.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In Progress"
-          }
-        }
-      }
-    },
-    "workflow.stepStatus.notStarted" : {
-      "comment" : "Displayed status for a workflow step that has not started.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not Started"
-          }
-        }
-      }
-    },
-    "workflow.stepStatus.prepared" : {
-      "comment" : "Displayed status for a workflow step whose files are prepared in staging.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prepared"
-          }
-        }
-      }
-    },
-    "workflow.stepStatus.preparing" : {
-      "comment" : "Displayed status for a workflow step preparing files.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preparing"
-          }
-        }
-      }
-    },
-    "workflow.stepStatus.unavailable" : {
-      "comment" : "Displayed status for an unavailable workflow step.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unavailable"
           }
         }
       }

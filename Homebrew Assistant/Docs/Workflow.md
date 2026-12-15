@@ -2,31 +2,15 @@
 
 Homebrew Assistant uses one window to select an SD card and prepare homebrew. The dashboard keeps selection, downloading, writing, verification and results together.
 
-This document is the source of truth for user-visible workflow behavior: step order, screen behavior, button behavior, sidebar behavior, retry behavior, and session state. File ownership belongs in `Architecture.md`; recipe trust and signing rules belong in `RecipeTrustModel.md`.
+This document is the source of truth for user-visible workflow behavior: card selection, dashboard actions, retries and session state. File ownership belongs in `Architecture.md`; recipe trust and signing rules belong in `RecipeTrustModel.md`.
 
 The workflow must avoid hidden side effects. The app should not scan, download, write, delete, eject, open external tools, or change device state without clear UI state and user intent.
 
 ## Workflow Overview
 
-The sidebar has two fixed entries.
+Choose Homebrew is the single main window. Its card bar shows the active volume and available space. The SD card sheet opens at launch and after Start Over. Users can cancel to browse and select items. Preparation and writing require a validated card.
 
-1. SD Card Selection validates the selected card and enables Next.
-2. Choose Homebrew shows all item cards and the current action. The user stays here through verification and completion.
-
-There is no Full Disk Access step. Homebrew Assistant does not prompt the user to open System Settings for broad disk access. The user grants access only to the SD card volume they choose through the normal macOS selection flow.
-
-## Layout Model
-
-Homebrew Assistant uses a native macOS sidebar/detail layout.
-
-- The left sidebar lists both entries and communicates each step’s state.
-- The right detail pane shows the selected step content.
-- A bottom navigation bar provides step-specific actions.
-- SD Card Selection starts the workflow and may offer Quit in the lower-left if appropriate.
-- Choose Homebrew uses Back in the lower-left.
-- Lower-right buttons are step-specific.
-
-Step state must be communicated through text, SF Symbols, layout, and accessibility labels, not color alone.
+Choose SD Card… or Change Card… opens the sheet. Validation closes it automatically on success. A failed or canceled selection leaves the active card and prepared files intact. Accepting a different card clears the previous session. The app uses macOS access to the chosen volume only.
 
 ## Button Rules
 
@@ -44,29 +28,11 @@ Examples of non-default actions:
 - Eject
 - Continue from destructive-warning dialogs
 
-Next appears only on SD Card Selection. Choose Homebrew shows the applicable action such as Download or Write & Verify. Writing requires a separate click. During a write the dashboard offers Cancel and locks selection and navigation. A verified result offers Start Over.
+Choose Homebrew shows the applicable action such as Download or Write & Verify. Writing requires a separate click. During a write the dashboard offers Cancel and locks item and card selection. A verified result offers Start Over.
 
-## Step States
+## SD Card Selection
 
-Workflow state should distinguish concepts such as:
-
-- Unavailable
-- Not started
-- In progress
-- Preparing
-- Prepared
-- Completed
-- Failed
-
-Do not collapse visibility, requiredness, reachability, completion, and availability into a single ambiguous concept.
-
-Unavailable steps are not permission gates. Progression is enabled when the required state for the next action exists.
-
-## 1. SD Card Selection
-
-SD Card Selection is the first normal workflow step.
-
-The preferred flow is user selection followed by app validation. The user selects the intended mounted SD card volume once through a sandbox-compatible system access flow. Homebrew Assistant receives scoped access to that selected volume and then validates that exact selected mounted volume using native Disk Arbitration metadata before enabling preparation or writes.
+The user selects the intended mounted SD card volume once through a sandbox-compatible system access flow. Homebrew Assistant receives scoped access to that selected volume and then validates that exact selected mounted volume using native Disk Arbitration metadata before enabling preparation or writes.
 
 A selected volume is accepted only when Disk Arbitration reports its protocol name exactly as:
 
@@ -76,20 +42,20 @@ Secure Digital
 
 Selection grants scoped filesystem access. Disk Arbitration validation determines eligibility.
 
-This step:
+The sheet offers these controls and feedback.
 
 - Provides Choose SD Card… as the primary non-default action.
 - May provide Open Disk Utility for formatting, erasing, partitioning, or repair outside Homebrew Assistant.
-- Keeps progression unavailable until the user-selected volume is validated as a writable Secure Digital card.
+- Keeps preparation unavailable for a new card until the user-selected volume is validated as a writable Secure Digital card.
 - Shows clear validation results and user-actionable errors.
 
 The app must reject generic USB drives, external SSDs, internal disks, disk images, network volumes, and ambiguous devices whose Secure Digital identity cannot be confirmed.
 
-The app must not trust a volume merely because the user selected it. If the selected volume is not confirmed as Secure Digital, the app should show a clear explanation and keep progression unavailable.
+The app must not trust a volume merely because the user selected it. If the selected volume is not confirmed as Secure Digital, the app should show a clear explanation and keep the sheet open.
 
 Non-FAT32 SD cards are not formatted by Homebrew Assistant. The app may guide the user to Disk Utility with clear warning text.
 
-## 2. Choose Homebrew
+## Choose Homebrew
 
 Choose Homebrew lets the user decide what to prepare.
 
@@ -189,7 +155,7 @@ Each prepared ZIP has an optional **ⓘ** button. Its popover lists validated re
 
 ### Writing and verification
 
-The dashboard displays the card, total size, available space when known, and any file conflicts. Write & Verify applies to the entire eligible selection, including filtered-out items. It never runs automatically. The dashboard shows the current operation, file and progress, then either an actionable error or verified completion. Back and selection controls are unavailable during writing. Cancel stops work at a safe boundary.
+The dashboard displays the card, total size, available space when known, and any file conflicts. Write & Verify applies to the entire eligible selection, including filtered-out items. It never runs automatically. The dashboard shows the current operation, file and progress, then either an actionable error or verified completion. Card and item selection controls are unavailable during writing. Cancel stops work at a safe boundary.
 
 Completion stays on Choose Homebrew. Start Over clears session state and returns to SD Card Selection. The user can eject a physical SD card in Finder.
 
@@ -210,7 +176,7 @@ The app must not persist across launches:
 - Write manifests
 - Write session state
 
-On launch, the app starts fresh at SD Card Selection. Each window owns its selections and preparation attempts. Returning to the dashboard preserves the current session without scanning Application Support. Deselecting an item cancels its work and drops its temporary files. Closing the window ends the session. Older Application Support files are left untouched.
+The dashboard starts a fresh session at launch. Deselecting an item cancels its work and drops its temporary files. Closing the window ends the session. Older Application Support files are left untouched.
 
 ## Failure and Retry Behavior
 
@@ -242,7 +208,7 @@ Write & Verify is an explicit, non-default action for the built-in checksum-pinn
 
 The app publishes each new file separately and reopens all final files to verify length and SHA-256. Cancellation or failure can leave completed files and directories on the card. A retry verifies those files again. The dashboard marks the item saved only after verification.
 
-Debug builds offer Use Simulated SD Card on the first screen. Each window owns an isolated temporary folder. Changing the card, starting over or closing the window removes that folder. Simulation exercises copying and verification without testing physical media, FAT32 behavior or sandbox access to a removable volume.
+Debug builds offer Use Simulated SD Card in the selection sheet. Each simulation owns an isolated temporary folder. Changing the card, starting over or closing the window removes that folder. Simulation exercises copying and verification without testing physical media, FAT32 behavior or sandbox access to a removable volume.
 
 ## Safety Principles
 

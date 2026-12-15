@@ -15,7 +15,7 @@ final class HomebrewAssistantUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func testAppLaunchesToDiskAccess() async throws {
+    func testDashboardAndTemporaryCardSelection() async throws {
         // Exercise a normal macOS launch of the product beside this runner.
         // Terminate only our own instance, leaving any other window untouched.
         let url = Bundle.main.bundleURL.deletingLastPathComponent().appending(path: "Homebrew Assistant.app")
@@ -34,21 +34,21 @@ final class HomebrewAssistantUITests: XCTestCase {
         }
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5), "Homebrew Assistant stayed in the background")
 
-        let window = app.windows.containing(.button, identifier: "bottom.quit").firstMatch
-        XCTAssertTrue(window.waitForExistence(timeout: 5), "No workflow window among \(app.windows.count) accessible windows")
-        XCTAssertTrue(window.buttons["bottom.quit"].exists)
-        XCTAssertTrue(window.buttons["bottom.contextual.sdSelection.chooseSDCard.button"].exists)
-        let next = window.buttons["bottom.next"]
-        XCTAssertTrue(next.exists)
-        XCTAssertFalse(next.isEnabled)
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+        XCTAssertTrue(sheet.buttons["bottom.contextual.sdSelection.chooseSDCard.button"].exists)
+        sheet.buttons["sdSelection.cancel"].click()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+        let choose = app.buttons["dashboard.chooseCard"]
+        XCTAssertTrue(choose.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["bottom.next"].exists)
         #if DEBUG
-        let simulate = window.buttons["sdSelection.simulate"]
-        XCTAssertTrue(simulate.exists)
-        simulate.click()
-        XCTAssertTrue(next.wait(for: \.isEnabled, toEqual: true, timeout: 5))
-        next.click()
-        // The first window query requires Quit, which becomes Back after navigation.
-        XCTAssertTrue(app.buttons["bottom.back"].waitForExistence(timeout: 5))
+        choose.click()
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+        sheet.buttons["sdSelection.simulate"].click()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+        let card = app.staticTexts["dashboard.cardName"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
         let toggle = app.descendants(matching: .any)["homebrew.option.toggle.builtIn:hackMii"]
         let download = app.buttons["bottom.contextual.chooseHomebrew.download.button"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5), "Checkboxes: \(app.checkBoxes.debugDescription)")
@@ -56,6 +56,13 @@ final class HomebrewAssistantUITests: XCTestCase {
         toggle.click()
         XCTAssertTrue(download.waitForExistence(timeout: 5))
         XCTAssertTrue(download.isEnabled)
+        choose.click()
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+        sheet.buttons["sdSelection.cancel"].click()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(card.exists)
+        XCTAssertTrue(download.isEnabled)
+        XCTAssertEqual(app.windows.containing(.button, identifier: "dashboard.chooseCard").count, 1)
         XCTAssertFalse(app.buttons["bottom.next"].exists)
         XCTAssertFalse(app.buttons["bottom.contextual.chooseHomebrew.review.button"].exists)
         XCTAssertFalse(app.sheets.firstMatch.exists)

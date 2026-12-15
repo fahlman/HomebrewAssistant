@@ -36,6 +36,8 @@ struct LocalizationTests {
             "archive.show",
             "archive.title",
             "archive.expanded",
+            "sdSelection.change.button",
+            "sdSelection.none",
             "chooseHomebrew.review.available",
             "chooseHomebrew.review.files",
             "chooseHomebrew.review.spaceWarning",

@@ -18,9 +18,11 @@ import UniformTypeIdentifiers
 
 struct DiskAccessView: View {
     @ObservedObject var controller: SDSelectionController
+    let onReady: () -> Void
+    let onCancel: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 28) {
+        VStack(alignment: .leading, spacing: 20) {
             sdAccessSection
             #if DEBUG
             VStack(alignment: .leading, spacing: 5) {
@@ -34,7 +36,21 @@ struct DiskAccessView: View {
                     .foregroundStyle(.secondary)
             }
             #endif
-            selectedVolumeSection
+            if controller.selectedDrive != nil || controller.selectionErrorMessage != nil {
+                selectedVolumeSection
+            }
+            HStack {
+                Button(String(localized: "export.cancel"), action: onCancel)
+                    .keyboardShortcut(.cancelAction)
+                    .accessibilityIdentifier("sdSelection.cancel")
+                Spacer()
+                WorkflowActionButtons(actions: controller.bottomBarConfiguration.contextualActions)
+            }
+        }
+        .padding(24)
+        .frame(width: 500)
+        .onChange(of: controller.actionState) { _, state in
+            if state == .ready { onReady() }
         }
         .fileImporter(
             isPresented: $controller.isVolumeImporterPresented,
@@ -98,7 +114,7 @@ private struct DriveSelectionCard: View {
                 Image(nsImage: presentation.driveIcon)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 128, height: 128)
+                    .frame(width: 72, height: 72)
                     .overlay(alignment: .bottomTrailing) {
                         statusIcon
                     }

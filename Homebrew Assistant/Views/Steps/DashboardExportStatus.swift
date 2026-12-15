@@ -1,4 +1,4 @@
-// Display the selected card and transfer status above the dashboard actions.
+// Display the transfer size and status above the dashboard actions.
 import Foundation
 internal import SwiftUI
 
@@ -11,20 +11,12 @@ struct DashboardExportStatus: View {
         VStack(alignment: .leading, spacing: 7) {
             Divider()
             HStack(spacing: 12) {
-                Label(review.volume.displayName, systemImage: "sdcard")
-                    .font(.headline)
-                    .lineLimit(1)
-                    .help(review.volume.volumeURL.path)
-                Spacer(minLength: 6)
+                LabeledContent(String(localized: "chooseHomebrew.review.files"), value: review.fileCount.formatted())
+                    .fixedSize()
                 Text(review.totalBytes.formatted(.byteCount(style: .file)))
                     .monospacedDigit()
                     .fixedSize()
-                if let free = review.volume.availableCapacityBytes, free >= 0, state != .verified {
-                    LabeledContent(String(localized: "chooseHomebrew.review.available"),
-                                   value: free.formatted(.byteCount(style: .file)))
-                        .foregroundStyle(.secondary)
-                        .fixedSize()
-                }
+                Spacer()
             }
             if let conflictingPath {
                 Label(String(localized: "chooseHomebrew.review.conflict"), systemImage: "exclamationmark.triangle")
@@ -65,6 +57,7 @@ struct DashboardExportStatus: View {
         }
         .font(.callout)
         .padding(.horizontal, 18)
+        .padding(.bottom, 10)
         .task(id: review.id) {
             conflictingPath = await review.firstConflictingPath()
         }

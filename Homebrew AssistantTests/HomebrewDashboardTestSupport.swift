@@ -208,8 +208,6 @@ extension HomebrewDashboardControllerTests {
 
     func expectNoContextualActions(_ configuration: WorkflowBottomBarConfiguration) {
         #expect(configuration.contextualActions.isEmpty)
-        #expect(configuration.canGoForwardOverride == nil)
-        #expect(configuration.defaultAction == nil)
     }
 
     func expectSingleContextualAction(
@@ -227,8 +225,6 @@ extension HomebrewDashboardControllerTests {
         #expect(configuration.contextualActions.map(\.systemImageName) == [
             systemImageName
         ])
-        #expect(configuration.canGoForwardOverride == false)
-        #expect(configuration.defaultAction == nil)
     }
 }
 

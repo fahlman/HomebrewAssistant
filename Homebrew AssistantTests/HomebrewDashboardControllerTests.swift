@@ -268,7 +268,7 @@ struct HomebrewDashboardControllerTests {
         )
     }
 
-    @Test func busyBottomBarHasNoActionsAndCannotGoForward() {
+    @Test func busyBottomBarHasNoActions() {
         let configurations = [
             HomebrewDashboardActionState.downloading,
             .extracting,
@@ -279,8 +279,6 @@ struct HomebrewDashboardControllerTests {
 
         for configuration in configurations {
             #expect(configuration.contextualActions.isEmpty)
-            #expect(configuration.canGoForwardOverride == false)
-            #expect(configuration.defaultAction == nil)
         }
     }
 

@@ -12,6 +12,5 @@ extension HomebrewDashboardControllerTests {
         #expect(controller.actionState == .needsGeneratedArchiveFile)
         #expect(controller.preparedPayloadURL(for: option) == nil)
         #expect(controller.extractedPayloadDirectoryURL(for: option) == nil)
-        #expect(controller.bottomBarConfiguration.defaultAction == nil)
     }
 }

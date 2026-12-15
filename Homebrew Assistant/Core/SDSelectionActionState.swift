@@ -19,12 +19,7 @@ enum SDSelectionActionState: Equatable {
     case ready
 
     func bottomBarConfiguration(controller: SDSelectionController) -> WorkflowBottomBarConfiguration {
-        let contextualActions = contextualActions(controller: controller)
-
-        return WorkflowBottomBarConfiguration(
-            contextualActions: contextualActions,
-            defaultAction: self == .ready ? .next : nil
-        )
+        WorkflowBottomBarConfiguration(contextualActions: contextualActions(controller: controller))
     }
 
     private func contextualActions(controller: SDSelectionController) -> [WorkflowStepAction] {

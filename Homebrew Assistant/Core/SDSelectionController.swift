@@ -21,7 +21,7 @@ import Combine
 import Foundation
 
 @MainActor
-final class SDSelectionController: ObservableObject {
+final class SDSelectionController: ObservableObject, Identifiable {
     @Published var isVolumeImporterPresented = false
     @Published private(set) var readiness: SDCardReadiness?
     @Published private(set) var selectedDrive: SelectedDrive?

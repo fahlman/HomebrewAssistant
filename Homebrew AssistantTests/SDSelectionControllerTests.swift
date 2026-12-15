@@ -4,7 +4,7 @@
 //
 //  Purpose: Verifies SD card selection controller state and bottom-bar policy.
 //  Covers: Action-state mapping, bottom-bar mapping, default picker action, unsupported-filesystem Disk Utility action,
-//  ready-card Next default behavior, clear/reset state, and picker presentation.
+//  ready-card actions, clear/reset state, and picker presentation.
 //  Does not cover: SwiftUI rendering, native security-scoped access, native disk
 //  metadata lookup, Disk Utility process behavior, downloads, staging, or writes.
 //
@@ -32,7 +32,6 @@ struct SDSelectionControllerTests {
         #expect(configuration.contextualActions.map(\.systemImageName) == [
             "sdcard"
         ])
-        #expect(configuration.defaultAction == nil)
     }
 
     @Test func chooseSDCardActionPresentsVolumeImporter() {
@@ -65,7 +64,6 @@ struct SDSelectionControllerTests {
             "externaldrive.badge.gearshape",
             "sdcard"
         ])
-        #expect(configuration.defaultAction == nil)
     }
 
     @Test func openDiskUtilityKeepsCurrentSelection() {
@@ -93,7 +91,7 @@ struct SDSelectionControllerTests {
         #expect(controller.readiness?.isReady == true)
     }
 
-    @Test func readyActionStateMakesNextTheDefaultAction() {
+    @Test func readyCardAllowsReselection() {
         let configuration = SDSelectionActionState.ready.bottomBarConfiguration(
             controller: makeController(metadata: nil)
         )
@@ -101,7 +99,6 @@ struct SDSelectionControllerTests {
         #expect(configuration.contextualActions.map(\.titleKey) == [
             "sdSelection.chooseSDCard.button"
         ])
-        #expect(configuration.defaultAction == .next)
     }
 
     @Test func emptyVolumeSelectionShowsNoVolumeSelectedError() {

@@ -64,9 +64,9 @@ Detailed user-visible behavior is defined in `Workflow.md`. File ownership for s
 
 ### Single-window workflow
 
-The sidebar contains SD Card Selection and Choose Homebrew. After choosing a card, the user selects, downloads, writes and verifies homebrew on the same dashboard. The info button on a prepared ZIP opens its file list on demand. The write action does not depend on opening it. Progress, failure and completion appear inline.
+Choose Homebrew is the only main window. SD card selection appears in a temporary sheet at launch and when changing cards. After choosing a card, the user selects, downloads, writes and verifies homebrew on the same dashboard. The info button on a prepared ZIP opens its file list on demand. The write action does not depend on opening it. Progress, failure and completion appear inline.
 
-Detailed step behavior, button behavior, retry behavior, session state, and sidebar behavior are defined in `Workflow.md`.
+Card selection, button behavior, retries and session state are defined in `Workflow.md`.
 
 ### Internal Workflows and Public Recipes
 

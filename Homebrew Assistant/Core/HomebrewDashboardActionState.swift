@@ -39,22 +39,9 @@ enum HomebrewDashboardActionState: Equatable {
     }
 
     func bottomBarConfiguration(controller: HomebrewDashboardController) -> WorkflowBottomBarConfiguration {
-        guard !isBusy else {
-            return WorkflowBottomBarConfiguration(canGoForwardOverride: false)
-        }
+        guard let preparationAction else { return WorkflowBottomBarConfiguration(contextualActions: []) }
 
-        let contextualActions = contextualActions(controller: controller)
-
-        return WorkflowBottomBarConfiguration(
-            contextualActions: contextualActions,
-            canGoForwardOverride: contextualActions.isEmpty ? nil : false
-        )
-    }
-
-    private func contextualActions(controller: HomebrewDashboardController) -> [WorkflowStepAction] {
-        guard let preparationAction else { return [] }
-
-        return [
+        return WorkflowBottomBarConfiguration(contextualActions: [
             WorkflowStepAction(
                 titleKey: preparationAction.titleKey,
                 titleArguments: preparationAction.titleArguments,
@@ -64,15 +51,6 @@ enum HomebrewDashboardActionState: Equatable {
                     await controller?.perform(preparationAction)
                 }
             }
-        ]
-    }
-
-    private var isBusy: Bool {
-        switch self {
-        case .downloading, .extracting, .saving:
-            true
-        case .nothingSelected, .needsSetup, .readyToDownload, .needsGeneratedArchiveFile, .readyToSave, .failed, .complete:
-            false
-        }
+        ])
     }
 }

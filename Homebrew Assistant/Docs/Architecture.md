@@ -22,8 +22,7 @@ When a file header and this document disagree, update whichever one is stale. Fo
 ## Vocabulary
 
 - Workflow session: One user run through the app from setup through SD card write completion, cancellation, reset, or app exit.
-- Workflow item: One generated sidebar item in the active workflow session.
-- Fixed workflow step: An app-owned workflow step that is always part of the sidebar, such as SD card selection or the Homebrew dashboard.
+- Dashboard session owns the active card and preparation state. A temporary sheet validates a candidate before replacing the active card.
 - Built-in workflow: App-owned selectable behavior bundled with the app, such as Wilbrand or HackMii, that may require special trusted handling.
 - Public recipe: A declarative recipe loaded from the signed Homebrew Assistant Recipes catalog.
 - Homebrew option: A selectable dashboard item that may be backed by either a built-in workflow or a public recipe.
@@ -74,7 +73,7 @@ Preferred dependency flow:
 
     Views
       ↓
-    WorkflowCoordinator / Observable controllers
+    WorkflowSessionController / Observable controllers
       ↓
     Services / Utilities
       ↓
