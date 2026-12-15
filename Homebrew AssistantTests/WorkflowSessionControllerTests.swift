@@ -282,6 +282,24 @@ struct WorkflowSessionControllerTests {
         #expect(session.bottomBarState.configuration.contextualActions.isEmpty)
     }
 
+    @Test func combinedReviewChecksForOverlappingPaths() async {
+        let first = PreparedFileReview.Group(
+            id: .publicRecipe("one"), name: "One",
+            files: [PreparedFile(path: "Notes/task.txt", byteCount: 5)]
+        )
+        for path in ["notes/task.txt", "Notes/task.txt", "Notes", "Notes/task.txt/page", "Notes/other"] {
+            let second = PreparedFileReview.Group(
+                id: .publicRecipe("two"), name: "Two",
+                files: [PreparedFile(path: path, byteCount: 12)]
+            )
+            let review = PreparedFileReview(volume: reviewCard(), groups: [first, second])
+            let conflict = await review.firstConflictingPath()
+            #expect(conflict == (path == "Notes/other" ? nil : path))
+            #expect(review.fileCount == 2)
+            #expect(review.totalBytes == 17)
+        }
+    }
+
     @Test func reviewRejectsMissingOrReplacedCard() throws {
         for replacement in [nil, reviewCard(id: "another"), reviewCard(id: nil)] {
             let provider = MutableDiskMetadataProvider(metadata: reviewCard())

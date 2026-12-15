@@ -96,14 +96,14 @@ extension HomebrewDashboardControllerTests {
             ("notes/file", "Notes/other"), ("notes/file", "notes/FILE"),
             ("notes/file", "notes/file"), ("café/a", "cafe\u{301}/b")
         ] {
-            let paths = ZIPPathIndex()
+            let paths = PreparedPathIndex()
             try paths.insert(first, isDirectory: false)
             #expect(throws: CocoaError.self) { try paths.insert(second, isDirectory: false) }
         }
     }
 
     @Test func explicitDirectoryCanFollowItsContentsOnlyOnce() throws {
-        let paths = ZIPPathIndex()
+        let paths = PreparedPathIndex()
         try paths.insert("notes/one", isDirectory: false)
         try paths.insert("notes", isDirectory: true)
         try paths.insert("notes/two", isDirectory: false)
@@ -114,11 +114,12 @@ extension HomebrewDashboardControllerTests {
     @Test func archivePathsHaveBoundedComponentsAndDepth() throws {
         for path in [
             "", "/notes", "notes//file", "./file", "../file", "notes:file", "notes\\file",
+            "notes\nfile", "notes\u{202e}file", "notes\u{2028}file", "notes\tfile",
             "notes\0file", String(repeating: "a", count: 256),
             String(repeating: "a/", count: 64) + "file",
             String(repeating: "abcdefghijklmnop/", count: 61) + "file"
         ] {
-            #expect(throws: CocoaError.self) { try ZIPPathIndex().insert(path, isDirectory: false) }
+            #expect(throws: CocoaError.self) { try PreparedPathIndex().insert(path, isDirectory: false) }
         }
     }
 

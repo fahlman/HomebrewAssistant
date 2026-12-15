@@ -4,6 +4,7 @@ internal import SwiftUI
 
 struct PreparedFileReviewView: View {
     let review: PreparedFileReview
+    @State private var conflictingPath: String?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -42,6 +43,16 @@ struct PreparedFileReviewView: View {
                 Label(String(localized: "chooseHomebrew.review.spaceWarning"), systemImage: "exclamationmark.triangle")
                     .foregroundStyle(AppStatusStyle.failureForeground)
             }
+            if let conflictingPath {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label(String(localized: "chooseHomebrew.review.conflict"), systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(AppStatusStyle.failureForeground)
+                    Text(verbatim: conflictingPath)
+                        .lineLimit(2)
+                        .truncationMode(.middle)
+                        .textSelection(.enabled)
+                }
+            }
             List {
                 ForEach(review.groups) { group in
                     Section {
@@ -74,6 +85,9 @@ struct PreparedFileReviewView: View {
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("review.close")
             }
+        }
+        .task(id: review.id) {
+            conflictingPath = await review.firstConflictingPath()
         }
         .padding(24)
         .frame(minWidth: 520, idealWidth: 600, minHeight: 420, idealHeight: 520)

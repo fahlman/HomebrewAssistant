@@ -284,6 +284,17 @@
         }
       }
     },
+    "chooseHomebrew.review.conflict" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two selected items have conflicting file paths."
+          }
+        }
+      }
+    },
     "chooseHomebrew.review.close" : {
       "extractionState" : "manual",
       "localizations" : {

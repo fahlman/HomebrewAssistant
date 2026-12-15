@@ -2,8 +2,8 @@
 // access to the staging directories and grants no permission to write.
 import Foundation
 
-struct PreparedFileReview: Identifiable {
-    struct Group: Identifiable {
+nonisolated struct PreparedFileReview: Identifiable, Sendable {
+    struct Group: Identifiable, Sendable {
         let id: HomebrewOptionID
         let name: String
         let files: [PreparedFile]
@@ -22,6 +22,25 @@ struct PreparedFileReview: Identifiable {
         self.totalBytes = groups.reduce(0) { total, group in
             total + group.files.reduce(0) { $0 + $1.byteCount }
         }
+    }
+
+    // A single archive already passed this check during preparation. Check
+    // the union off the main actor because each group can have thousands of files.
+    @concurrent
+    func firstConflictingPath() async -> String? {
+        guard groups.count > 1 else { return nil }
+        let paths = PreparedPathIndex()
+        for group in groups {
+            for file in group.files {
+                if Task.isCancelled { return nil }
+                do {
+                    try paths.insert(file.path, isDirectory: false)
+                } catch {
+                    return file.path
+                }
+            }
+        }
+        return nil
     }
 
     var exceedsAvailableSpace: Bool {

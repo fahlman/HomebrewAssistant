@@ -42,6 +42,7 @@ struct LocalizationTests {
             "chooseHomebrew.review.spaceWarning",
             "chooseHomebrew.review.readOnly",
             "chooseHomebrew.review.close",
+            "chooseHomebrew.review.conflict",
             "chooseHomebrew.review.unavailable",
             "chooseHomebrew.review.reselect",
             "chooseHomebrew.status.notSelected",
