@@ -31,7 +31,8 @@ nonisolated final class PreparationAttempt: Sendable {
         defer { try? input.close() }
         try Data().write(to: archive, options: .withoutOverwriting)
         let destination = try FileHandle(forWritingTo: archive)
-        defer { try? destination.close() }
+        var closed = false
+        defer { if !closed { try? destination.close() } }
         var remaining = size
         while let chunk = try input.read(upToCount: 64 * 1024), !chunk.isEmpty {
             try Task.checkCancellation()
@@ -41,6 +42,7 @@ nonisolated final class PreparationAttempt: Sendable {
         }
         guard remaining == 0 else { throw CocoaError(.fileReadCorruptFile) }
         try destination.close()
+        closed = true
     }
 }
 

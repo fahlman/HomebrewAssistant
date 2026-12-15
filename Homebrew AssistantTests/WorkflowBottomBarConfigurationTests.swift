@@ -46,21 +46,4 @@ struct WorkflowBottomBarConfigurationTests {
             return
         }
     }
-
-    @Test @MainActor func customConfigurationPreservesContextualDefaultActionIndex() {
-        let configuration = WorkflowBottomBarConfiguration(
-            contextualActions: [
-                WorkflowStepAction(titleKey: "first", perform: {}),
-                WorkflowStepAction(titleKey: "second", perform: {})
-            ],
-            defaultAction: .contextualAction(index: 1)
-        )
-
-        guard case let .contextualAction(index) = configuration.defaultAction else {
-            Issue.record("Expected contextual default action")
-            return
-        }
-
-        #expect(index == 1)
-    }
 }

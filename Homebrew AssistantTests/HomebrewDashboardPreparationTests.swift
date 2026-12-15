@@ -13,6 +13,7 @@ import Testing
 extension HomebrewDashboardControllerTests {
     @Test func performChooseGeneratedArchiveImportsStagesAndExtractsWilbrandZip() async throws {
         let archiveURL = try makeWilbrandArchive()
+        defer { try? FileManager.default.removeItem(at: archiveURL.deletingLastPathComponent()) }
         let archiveSelector = FakeGeneratedArchiveSelector(selectedArchiveURL: archiveURL)
         let controller = wilbrandController(generatedArchiveSelector: archiveSelector)
         let wilbrandOption = try requireWilbrandOption(in: controller)
@@ -95,6 +96,7 @@ extension HomebrewDashboardControllerTests {
 
     @Test func checksumVerifierAcceptsMatchingSHA256() throws {
         let payloadURL = try makeTemporaryPayload(contents: Data("abc".utf8))
+        defer { try? FileManager.default.removeItem(at: payloadURL.deletingLastPathComponent()) }
         let verifier = SHA256HomebrewPayloadChecksumVerifier()
 
         try verifier.verifyDownloadedPayload(
@@ -105,6 +107,7 @@ extension HomebrewDashboardControllerTests {
 
     @Test func checksumVerifierRejectsMismatchedSHA256() throws {
         let payloadURL = try makeTemporaryPayload(contents: Data("abc".utf8))
+        defer { try? FileManager.default.removeItem(at: payloadURL.deletingLastPathComponent()) }
         let verifier = SHA256HomebrewPayloadChecksumVerifier()
 
         #expect(throws: HomebrewPayloadChecksumError.checksumMismatch(
@@ -120,6 +123,7 @@ extension HomebrewDashboardControllerTests {
 
     @Test func checksumVerifierRequiresExpectedSHA256() throws {
         let payloadURL = try makeTemporaryPayload(contents: Data("abc".utf8))
+        defer { try? FileManager.default.removeItem(at: payloadURL.deletingLastPathComponent()) }
         let verifier = SHA256HomebrewPayloadChecksumVerifier()
 
         #expect(throws: HomebrewPayloadChecksumError.missingExpectedSHA256) {

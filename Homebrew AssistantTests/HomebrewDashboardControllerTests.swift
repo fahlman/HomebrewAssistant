@@ -323,6 +323,7 @@ struct HomebrewDashboardControllerTests {
 
     @Test func hackMiiDownloadBecomesAvailableAfterWilbrandImport() async throws {
         let archiveURL = try makeWilbrandArchive()
+        defer { try? FileManager.default.removeItem(at: archiveURL.deletingLastPathComponent()) }
         let controller = wilbrandAndHackMiiController(
             generatedArchiveSelector: FakeGeneratedArchiveSelector(selectedArchiveURL: archiveURL)
         )

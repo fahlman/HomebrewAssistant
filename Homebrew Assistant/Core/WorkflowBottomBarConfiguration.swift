@@ -16,7 +16,6 @@ import Foundation
 
 struct WorkflowBottomBarConfiguration {
     enum DefaultAction: Equatable {
-        case contextualAction(index: Int)
         case next
     }
 

@@ -14,7 +14,6 @@ nonisolated struct HomebrewPreparationDiagnosticEvent: Equatable, Sendable {
     let optionID: HomebrewOption.ID?
     let optionName: String?
     let action: HomebrewPreparationDiagnosticAction
-    let message: String
 }
 
 nonisolated enum HomebrewPreparationDiagnosticAction: String, Equatable, Sendable {
@@ -41,6 +40,12 @@ final class HomebrewPreparationDiagnosticsStore: ObservableObject, HomebrewPrepa
         self.events = events
     }
 
+    func discardEvents(for id: HomebrewOption.ID) {
+        events.removeAll { $0.optionID == id }
+    }
+
+    func reset() { events.removeAll() }
+
     func record(_ event: HomebrewPreparationDiagnosticEvent) {
         events.append(event)
         logger.info("\(event.action.rawValue, privacy: .public)")
@@ -51,7 +56,6 @@ extension HomebrewPreparationDiagnosticsRecording {
     func record(
         action: HomebrewPreparationDiagnosticAction,
         option: HomebrewOption? = nil,
-        message: String,
         date: Date = Date()
     ) {
         record(
@@ -59,8 +63,7 @@ extension HomebrewPreparationDiagnosticsRecording {
                 date: date,
                 optionID: option?.id,
                 optionName: option?.name,
-                action: action,
-                message: message
+                action: action
             )
         )
     }

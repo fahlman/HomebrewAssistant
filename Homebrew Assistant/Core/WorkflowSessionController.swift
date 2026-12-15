@@ -26,6 +26,7 @@ final class WorkflowSessionController: ObservableObject {
 
     @Published private(set) var bottomBarState: WorkflowBottomBarState
 
+    private var previousVolume: DiskVolumeMetadata?
     private var cancellables: Set<AnyCancellable> = []
 
     init(
@@ -54,13 +55,8 @@ final class WorkflowSessionController: ObservableObject {
     }
 
     private func handleSelectedStepChange(to selectedItem: WorkflowItem?) {
-        switch selectedItem {
-        case .fixed(.chooseItems):
-            break
-        case .fixed(.sdCardSelection):
+        if selectedItem == .fixed(.sdCardSelection) {
             sdSelectionController.revalidateSelectedVolume()
-        case nil:
-            break
         }
 
         synchronizeBottomBarState()
@@ -143,6 +139,15 @@ final class WorkflowSessionController: ObservableObject {
     }
 
     private func updateSDCardSelectionState(for readiness: SDCardReadiness?) {
+        let current: DiskVolumeMetadata?
+        if case .ready(let metadata) = readiness { current = metadata } else { current = nil }
+        if let previousVolume,
+           previousVolume.volumeURL != current?.volumeURL ||
+           previousVolume.volumeUUID == nil || previousVolume.volumeUUID != current?.volumeUUID {
+            homebrewDashboardController.endSession()
+            coordinator.invalidateWorkflow(after: .fixed(.sdCardSelection))
+        }
+        previousVolume = current
         let stepState = stepState(for: readiness)
         let isCompleted = readiness?.isReady == true
         if coordinator.isCompleted(.fixed(.sdCardSelection)) != isCompleted {

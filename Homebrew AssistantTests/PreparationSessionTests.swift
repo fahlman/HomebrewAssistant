@@ -43,6 +43,21 @@ extension HomebrewDashboardControllerTests {
         #expect(controller.preparedPayloadURL(for: option) == nil)
     }
 
+    @Test func cancellingWorkReenablesDownload() async throws {
+        let service = SuspendedPreparation()
+        let controller = HomebrewDashboardController(preparationExecutor: service)
+        let option = try requireHackMiiOption(in: controller)
+        select(option, in: controller)
+        let pending = Task { await controller.perform(.download) }
+        var starts = service.started.stream.makeAsyncIterator()
+        _ = await starts.next()
+        pending.cancel()
+        service.finishFirst()
+        await pending.value
+        #expect(controller.actionState == .readyToDownload)
+        #expect(controller.preparedPayloadURL(for: option) == nil)
+    }
+
     @Test func importingUsesPrivateSnapshot() async throws {
         let source = try makeWilbrandArchive()
         defer { try? FileManager.default.removeItem(at: source.deletingLastPathComponent()) }

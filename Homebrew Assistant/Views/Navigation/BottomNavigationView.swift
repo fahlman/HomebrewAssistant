@@ -60,8 +60,12 @@ struct BottomNavigationView: View {
     @ViewBuilder
     private var rightActions: some View {
         HStack {
-            ForEach(Array(state.configuration.contextualActions.enumerated()), id: \.offset) { index, contextualAction in
-                contextualActionButton(contextualAction, isDefaultCandidate: index == defaultContextualActionIndex)
+            ForEach(Array(state.configuration.contextualActions.enumerated()), id: \.offset) { _, contextualAction in
+                Button(title(for: contextualAction)) {
+                    contextualAction.perform()
+                }
+                .accessibilityIdentifier("bottom.contextual.\(contextualAction.titleKey)")
+                .disabled(!contextualAction.isEnabled)
             }
 
             nextButton
@@ -70,7 +74,7 @@ struct BottomNavigationView: View {
 
     @ViewBuilder
     private var nextButton: some View {
-        if isNextDefault {
+        if state.configuration.defaultAction == .next && resolvedCanGoForward {
             Button(String(localized: "navigation.next")) {
                 goForward()
             }
@@ -83,27 +87,6 @@ struct BottomNavigationView: View {
             }
             .accessibilityIdentifier("bottom.next")
             .disabled(!resolvedCanGoForward)
-        }
-    }
-
-    @ViewBuilder
-    private func contextualActionButton(
-        _ action: WorkflowStepAction,
-        isDefaultCandidate: Bool
-    ) -> some View {
-        if isContextualActionDefault && isDefaultCandidate && action.isEnabled {
-            Button(title(for: action)) {
-                action.perform()
-            }
-            .accessibilityIdentifier("bottom.contextual.\(action.titleKey)")
-            .disabled(!action.isEnabled)
-            .keyboardShortcut(.defaultAction)
-        } else {
-            Button(title(for: action)) {
-                action.perform()
-            }
-            .accessibilityIdentifier("bottom.contextual.\(action.titleKey)")
-            .disabled(!action.isEnabled)
         }
     }
 
@@ -122,30 +105,5 @@ struct BottomNavigationView: View {
 
     private var resolvedCanGoForward: Bool {
         state.configuration.canGoForwardOverride ?? state.canGoForward
-    }
-
-    private var isContextualActionDefault: Bool {
-        defaultContextualActionIndex != nil
-    }
-
-    private var defaultContextualActionIndex: Int? {
-        guard case .contextualAction(let index) = state.configuration.defaultAction,
-              state.configuration.contextualActions.indices.contains(index),
-              state.configuration.contextualActions[index].isEnabled else {
-            return nil
-        }
-
-        return index
-    }
-
-    private var isNextDefault: Bool {
-        switch state.configuration.defaultAction {
-        case .next:
-            resolvedCanGoForward
-        case .contextualAction:
-            false
-        case nil:
-            resolvedCanGoForward
-        }
     }
 }

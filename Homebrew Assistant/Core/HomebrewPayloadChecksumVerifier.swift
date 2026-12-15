@@ -31,14 +31,7 @@ extension HomebrewPayloadChecksumError: LocalizedError {
     }
 }
 
-nonisolated protocol HomebrewPayloadChecksumVerifying: Sendable {
-    func verifyDownloadedPayload(
-        at payloadURL: URL,
-        expectedSHA256: String?
-    ) throws
-}
-
-nonisolated struct SHA256HomebrewPayloadChecksumVerifier: HomebrewPayloadChecksumVerifying {
+nonisolated struct SHA256HomebrewPayloadChecksumVerifier {
     func verifyDownloadedPayload(
         at payloadURL: URL,
         expectedSHA256: String?

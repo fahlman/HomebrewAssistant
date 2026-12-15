@@ -35,6 +35,7 @@ struct DiskArbitrationMetadataProvider: DiskMetadataProvider {
         let protocolName = description[kDADiskDescriptionDeviceProtocolKey as String] as? String
         let fileSystemType = description[kDADiskDescriptionVolumeKindKey as String] as? String
         let volumeResourceValues = try? volumeURL.resourceValues(forKeys: [
+            .volumeUUIDStringKey,
             .volumeIsReadOnlyKey,
             .volumeTotalCapacityKey,
             .volumeAvailableCapacityKey
@@ -49,6 +50,7 @@ struct DiskArbitrationMetadataProvider: DiskMetadataProvider {
 
         return DiskVolumeMetadata(
             volumeURL: mount,
+            volumeUUID: volumeResourceValues?.volumeUUIDString,
             localizedName: localizedName,
             protocolName: protocolName,
             fileSystemType: fileSystemType,

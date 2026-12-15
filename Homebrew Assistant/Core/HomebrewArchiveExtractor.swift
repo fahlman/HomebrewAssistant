@@ -72,7 +72,8 @@ nonisolated struct ZIPFoundationHomebrewArchiveExtractor: HomebrewArchiveExtract
     private func extract(_ entry: Entry, from archive: Archive, to target: URL) throws {
         try Data().write(to: target, options: .withoutOverwriting)
         let output = try FileHandle(forWritingTo: target)
-        defer { try? output.close() }
+        var closed = false
+        defer { if !closed { try? output.close() } }
         var remaining = entry.uncompressedSize
         let checksum = try archive.extract(entry) { chunk in
             try Task.checkCancellation()
@@ -82,5 +83,6 @@ nonisolated struct ZIPFoundationHomebrewArchiveExtractor: HomebrewArchiveExtract
         }
         guard remaining == 0, checksum == entry.checksum else { throw CocoaError(.fileReadCorruptFile) }
         try output.close()
+        closed = true
     }
 }

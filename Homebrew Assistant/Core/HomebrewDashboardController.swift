@@ -180,6 +180,9 @@ final class HomebrewDashboardController: ObservableObject {
                 }
                 guard let self, self.active[option.id]?.id == id else { return }
                 self.active[option.id] = nil
+                if Task.isCancelled {
+                    self.preparationStateStore[option.id] = self.initialPreparationStatus(for: option)
+                }
                 self.synchronizeActionState()
             }
             active[option.id] = (id, task)
@@ -200,6 +203,7 @@ final class HomebrewDashboardController: ObservableObject {
         preparationStateStore.reset()
         selectedOptionIDs.removeAll()
         preparationTransitions.removeAll()
+        diagnosticsStore.reset()
         synchronizeActionState()
     }
 
@@ -266,6 +270,7 @@ final class HomebrewDashboardController: ObservableObject {
             clearPreparationStatus(for: option, reason: .deselected)
             selectedOptionIDs.remove(option.id)
             active.removeValue(forKey: option.id)?.task.cancel()
+            diagnosticsStore.discardEvents(for: option.id)
         }
 
         synchronizeActionState()

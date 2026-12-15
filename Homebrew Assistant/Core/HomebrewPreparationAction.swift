@@ -167,6 +167,7 @@ struct ImmediateHomebrewPreparationExecutor: HomebrewPreparationExecutor {
     }
 
     private func record(_ action: HomebrewPreparationDiagnosticAction, _ option: HomebrewOption) {
-        diagnosticsRecorder?.record(action: action, option: option, message: option.name)
+        guard !Task.isCancelled else { return }
+        diagnosticsRecorder?.record(action: action, option: option)
     }
 }

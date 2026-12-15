@@ -6,7 +6,7 @@
 //  action policy for the active workflow session.
 //  Owns: SD card picker presentation state, selected-volume scoped access,
 //  selected drive display state, selected-volume readiness, selection error
-//  state, SD card selection reset, Disk Utility launch intent tracking, SD card
+//  state, SD card selection reset, SD card
 //  selection action state, deterministic action-state derivation, and SD card
 //  selection bottom-bar configuration.
 //  Does not own: SD card selection UI layout, bottom-bar rendering, native
@@ -26,7 +26,6 @@ final class SDSelectionController: ObservableObject {
     @Published private(set) var readiness: SDCardReadiness?
     @Published private(set) var selectedDrive: SelectedDrive?
     @Published private(set) var selectionErrorMessage: String?
-    @Published private(set) var hasOpenedDiskUtilityForCurrentSelection = false
     @Published private(set) var actionState: SDSelectionActionState
 
     let scopedAccessManager: ScopedAccessManager
@@ -81,15 +80,13 @@ final class SDSelectionController: ObservableObject {
         }
 
         if case .unavailable(reason: .unsupportedFileSystem, metadata: _) = readiness {
-            return .unsupportedFilesystem(hasOpenedDiskUtility: hasOpenedDiskUtilityForCurrentSelection)
+            return .unsupportedFilesystem
         }
 
         return .needsSelection
     }
 
     func openDiskUtility() {
-        hasOpenedDiskUtilityForCurrentSelection = true
-        synchronizeActionState()
         diskUtilityOpener.openDiskUtility()
     }
 
@@ -126,7 +123,6 @@ final class SDSelectionController: ObservableObject {
         readiness = nil
         selectedDrive = nil
         selectionErrorMessage = nil
-        hasOpenedDiskUtilityForCurrentSelection = false
         synchronizeActionState()
     }
 
@@ -136,7 +132,6 @@ final class SDSelectionController: ObservableObject {
     }
 
     private func validateSelectedVolume(_ selectedURL: URL) {
-        hasOpenedDiskUtilityForCurrentSelection = false
         guard scopedAccessManager.startAccessing(selectedURL) else {
             clearSelection()
             selectionErrorMessage = String(localized: "sdSelection.error.scopedAccessFailed")

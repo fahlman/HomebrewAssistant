@@ -15,7 +15,7 @@ import Foundation
 
 enum SDSelectionActionState: Equatable {
     case needsSelection
-    case unsupportedFilesystem(hasOpenedDiskUtility: Bool)
+    case unsupportedFilesystem
     case ready
 
     func bottomBarConfiguration(controller: SDSelectionController) -> WorkflowBottomBarConfiguration {

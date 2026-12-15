@@ -81,14 +81,14 @@ struct WorkflowSessionControllerTests {
         #expect(sessionController.bottomBarState.configuration.defaultAction == nil)
     }
 
-    @Test func openingDiskUtilityImmediatelyUpdatesSDSelectionBottomBarState() {
+    @Test func openingDiskUtilityLeavesNoDefaultAction() {
         let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
         let sessionController = makeSessionController(metadata: unsupportedFilesystemSecureDigitalMetadata(for: volumeURL))
 
         sessionController.sdSelectionController.handleVolumeSelection(.success([volumeURL]))
         sessionController.bottomBarState.configuration.contextualActions.first?.perform()
 
-        #expect(sessionController.sdSelectionController.actionState == .unsupportedFilesystem(hasOpenedDiskUtility: true))
+        #expect(sessionController.sdSelectionController.actionState == .unsupportedFilesystem)
         #expect(sessionController.bottomBarState.configuration.defaultAction == nil)
     }
 
@@ -127,6 +127,27 @@ struct WorkflowSessionControllerTests {
         #expect(!sessionController.coordinator.isCompleted(.fixed(.sdCardSelection)))
         #expect(!sessionController.coordinator.canSelect(.fixed(.chooseItems)))
         #expect(!sessionController.bottomBarState.canGoForward)
+    }
+
+    @Test func replacingCardAtSameMountResetsPreparationButRevisitingDoesNot() throws {
+        let url = URL(fileURLWithPath: "/Volumes/TestSD")
+        func metadata(_ uuid: String) -> DiskVolumeMetadata {
+            DiskVolumeMetadata(volumeURL: url, volumeUUID: uuid, protocolName: "Secure Digital",
+                               fileSystemType: "msdos", isWritable: true, isRemovable: true, isInternal: true)
+        }
+        let provider = MutableDiskMetadataProvider(metadata: metadata("first"))
+        let session = makeSessionController(metadataProvider: provider)
+        session.sdSelectionController.handleVolumeSelection(.success([url]))
+        session.goForward()
+        let dashboard = session.homebrewDashboardController
+        let option = try #require(dashboard.visibleOptions.first)
+        dashboard.setOption(option, isSelected: true)
+        session.goBack()
+        #expect(dashboard.isSelected(option))
+        provider.metadata = metadata("replacement")
+        session.sdSelectionController.revalidateSelectedVolume()
+        #expect(!dashboard.isSelected(option))
+        #expect(session.coordinator.canGoForward)
     }
 
     @Test func movingToChooseHomebrewRefreshesBottomBarState() {

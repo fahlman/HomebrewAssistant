@@ -49,7 +49,7 @@ struct DriveSelectionPresentationTests {
         #expect(presentation.recoveryMessage == String(localized: "sdSelection.readiness.ready.recovery"))
         #expect(presentation.statusIconName == "checkmark.circle.fill")
         #expect(metadataRowValue("media", in: presentation) == "Secure Digital")
-        #expect(metadataRowValue("format", in: presentation) == "FAT32")
+        #expect(metadataRowValue("format", in: presentation) == "MS-DOS (FAT)")
         #expect(metadataRowValue("freeSpace", in: presentation)?.isEmpty == false)
     }
 
