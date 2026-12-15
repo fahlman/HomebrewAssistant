@@ -10,7 +10,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose the homebrew you want to add to your SD card."
+            "value" : "Select homebrew, download it, then write and verify the files on your SD card."
           }
         }
       }
@@ -196,24 +196,35 @@
         }
       }
     },
-    "chooseHomebrew.review.button" : {
+    "archive.show" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Review Files…"
+            "value" : "Show ZIP contents"
           }
         }
       }
     },
-    "chooseHomebrew.review.title" : {
+    "archive.title" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Review Prepared Files"
+            "value" : "ZIP Contents"
+          }
+        }
+      }
+    },
+    "archive.expanded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expanded size"
           }
         }
       }
@@ -229,17 +240,6 @@
         }
       }
     },
-    "chooseHomebrew.review.capacity" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Capacity"
-          }
-        }
-      }
-    },
     "chooseHomebrew.review.files" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -247,17 +247,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Files"
-          }
-        }
-      }
-    },
-    "chooseHomebrew.review.size" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Total file size"
           }
         }
       }
@@ -455,7 +444,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Files will use the paths shown above. Existing files are never replaced. Matching files are kept and verified."
+            "value" : "Existing files are never replaced. Matching files are kept and verified."
           }
         }
       }
@@ -466,7 +455,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Only verified downloads can be written. This selection includes a review-only item."
+            "value" : "This selection includes an item that cannot be written. Only verified downloads are eligible."
           }
         }
       }
@@ -515,17 +504,6 @@
         }
       }
     },
-    "workflow.finished.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finish"
-          }
-        }
-      }
-    },
     "workflow.finished.restart" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -533,61 +511,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start Over"
-          }
-        }
-      }
-    },
-    "workflow.finished.ejectHelp" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eject the card in Finder before removing it."
-          }
-        }
-      }
-    },
-    "export.done" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Done"
-          }
-        }
-      }
-    },
-    "chooseHomebrew.review.close" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close"
-          }
-        }
-      }
-    },
-    "chooseHomebrew.review.unavailable" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unable to review files"
-          }
-        }
-      }
-    },
-    "chooseHomebrew.review.reselect" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The app could not confirm the same SD card and prepared files. Check the card selection and prepare the files again."
           }
         }
       }
@@ -755,7 +678,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ready to review"
+            "value" : "Prepared"
           }
         }
       }

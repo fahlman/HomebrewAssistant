@@ -23,8 +23,7 @@ struct WorkflowSessionControllerTests {
 
         #expect(sessionController.coordinator.workflowItems == [
             .fixed(.sdCardSelection),
-            .fixed(.chooseItems),
-            .fixed(.finished)
+            .fixed(.chooseItems)
         ])
         #expect(sessionController.sdSelectionController.readiness == nil)
         #expect(sessionController.homebrewDashboardController.visibleOptions.map(\.source) == [
@@ -271,15 +270,16 @@ struct WorkflowSessionControllerTests {
     }
     #endif
 
-    @Test func reviewRefreshesCapacityAndPreservesPreparation() throws {
+    @Test func dashboardRefreshesCapacityWithoutReviewStep() throws {
         let provider = MutableDiskMetadataProvider(metadata: reviewCard())
         let session = try readyReviewSession(provider)
         let action = try #require(session.bottomBarState.configuration.contextualActions.first)
-        #expect(action.titleKey == "chooseHomebrew.review.button")
+        #expect(action.titleKey == "export.write")
+        #expect(!session.bottomBarState.showsNext)
         #expect(session.bottomBarState.configuration.defaultAction == nil)
 
         provider.metadata = reviewCard(available: 6)
-        action.perform()
+        session.sdSelectionController.revalidateSelectedVolume()
         let review = try #require(session.fileReview)
         #expect(review.volume.availableCapacityBytes == 6)
         #expect(review.totalBytes == 7)
@@ -288,10 +288,9 @@ struct WorkflowSessionControllerTests {
         #expect(!session.coordinator.isCompleted(.fixed(.chooseItems)))
         #expect(!session.bottomBarState.canGoForward)
 
-        session.fileReview = nil
         #expect(session.homebrewDashboardController.actionState == .readyToSave)
         provider.metadata = reviewCard(available: 7)
-        action.perform()
+        session.sdSelectionController.revalidateSelectedVolume()
         #expect(session.fileReview?.exceedsAvailableSpace == false)
         #expect(session.fileReview?.id != review.id)
         let dashboard = session.homebrewDashboardController
@@ -327,9 +326,10 @@ struct WorkflowSessionControllerTests {
             let session = try readyReviewSession(provider)
             let action = try #require(session.bottomBarState.configuration.contextualActions.first)
             provider.metadata = replacement
+            session.sdSelectionController.revalidateSelectedVolume()
             action.perform()
             #expect(session.fileReview == nil)
-            #expect(session.reviewUnavailable)
+            #expect(session.exportState == .idle)
             #expect(session.homebrewDashboardController.actionState == .nothingSelected)
             #expect(!session.coordinator.isCompleted(.fixed(.chooseItems)))
             if replacement == nil {
@@ -338,11 +338,9 @@ struct WorkflowSessionControllerTests {
         }
     }
 
-    @Test func changingVolumeDismissesOpenReview() throws {
+    @Test func changingVolumeClearsDashboardSummary() throws {
         let provider = MutableDiskMetadataProvider(metadata: reviewCard())
         let session = try readyReviewSession(provider)
-        let action = try #require(session.bottomBarState.configuration.contextualActions.first)
-        action.perform()
         #expect(session.fileReview != nil)
         provider.metadata = reviewCard(id: "replacement")
         session.sdSelectionController.revalidateSelectedVolume()

@@ -18,7 +18,9 @@ extension HomebrewDashboardControllerTests {
         let one = try #require(first.preparedPayloadURL(for: option))
         let two = try #require(second.preparedPayloadURL(for: option))
         #expect(one != two)
+        #expect(first.archiveContents(for: option)?.map(\.path) == ["fixture"])
         deselect(option, in: first)
+        #expect(first.archiveContents(for: option) == nil)
         #expect(!FileManager.default.fileExists(atPath: one.path))
         #expect(FileManager.default.fileExists(atPath: two.path))
         let fresh = WorkflowSessionController().homebrewDashboardController
@@ -88,6 +90,7 @@ extension HomebrewDashboardControllerTests {
             await controller.perform(.chooseGeneratedArchive)
             #expect(controller.actionState == .failed)
             #expect(controller.extractedPayloadDirectoryURL(for: option) == nil)
+            #expect(controller.archiveContents(for: option) == nil)
         }
     }
 

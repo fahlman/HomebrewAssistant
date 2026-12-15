@@ -39,15 +39,21 @@ struct WorkflowBottomBarConfiguration {
 struct WorkflowBottomBarState {
     let canGoBack: Bool
     let canGoForward: Bool
+    let showsNext: Bool
+    let isWriting: Bool
     let configuration: WorkflowBottomBarConfiguration
 
     init(
         canGoBack: Bool = false,
         canGoForward: Bool = false,
+        showsNext: Bool = true,
+        isWriting: Bool = false,
         configuration: WorkflowBottomBarConfiguration = .automatic
     ) {
         self.canGoBack = canGoBack
         self.canGoForward = canGoForward
+        self.showsNext = showsNext
+        self.isWriting = isWriting
         self.configuration = configuration
     }
 

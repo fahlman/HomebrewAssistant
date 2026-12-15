@@ -3,7 +3,7 @@
 import Foundation
 
 nonisolated struct PreparedFileReview: Identifiable, Sendable {
-    struct Group: Identifiable, Sendable {
+    struct Group: Identifiable, Sendable, Equatable {
         let id: HomebrewOptionID
         let name: String
         let files: [PreparedFile]

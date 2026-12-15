@@ -52,15 +52,6 @@ enum HomebrewDashboardActionState: Equatable {
     }
 
     private func contextualActions(controller: HomebrewDashboardController) -> [WorkflowStepAction] {
-        if self == .readyToSave {
-            return [WorkflowStepAction(
-                titleKey: "chooseHomebrew.review.button",
-                systemImageName: "doc.text.magnifyingglass"
-            ) { [weak controller] in
-                guard controller?.actionState == .readyToSave else { return }
-                controller?.onReview?()
-            }]
-        }
         guard let preparationAction else { return [] }
 
         return [

@@ -32,6 +32,7 @@ struct BottomNavigationView: View {
     var body: some View {
         HStack {
             leftAction
+                .disabled(state.isWriting)
 
             Spacer()
 
@@ -68,7 +69,7 @@ struct BottomNavigationView: View {
                 .disabled(!contextualAction.isEnabled)
             }
 
-            nextButton
+            if state.showsNext { nextButton }
         }
     }
 

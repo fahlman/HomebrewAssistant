@@ -21,30 +21,25 @@ struct ContentView: View {
     var body: some View {
         NavigationSplitView {
             WorkflowSidebarView(coordinator: sessionController.coordinator)
+                .disabled(sessionController.exportState.isWorking)
         } detail: {
             VStack(spacing: 0) {
                 WorkflowDetailView(
                     coordinator: sessionController.coordinator,
                     sdSelectionController: sessionController.sdSelectionController,
-                    homebrewDashboardController: sessionController.homebrewDashboardController,
-                    receipt: sessionController.receipt
+                    homebrewDashboardController: sessionController.homebrewDashboardController
                 )
+                .disabled(sessionController.exportState.isWorking)
+                if !sessionController.bottomBarState.showsNext, let review = sessionController.fileReview {
+                    DashboardExportStatus(review: review, state: sessionController.exportState)
+                        .id(review.id)
+                }
                 BottomNavigationView(
                     state: sessionController.bottomBarState,
                     goBack: sessionController.goBack,
                     goForward: sessionController.goForward
                 )
             }
-        }
-        .sheet(item: $sessionController.fileReview) { review in
-            PreparedFileReviewView(
-                review: review, session: sessionController
-            )
-        }
-        .alert(String(localized: "chooseHomebrew.review.unavailable"), isPresented: $sessionController.reviewUnavailable) {
-            Button(String(localized: "chooseHomebrew.review.close"), role: .cancel) {}
-        } message: {
-            Text(String(localized: "chooseHomebrew.review.reselect"))
         }
         .onDisappear {
             sessionController.homebrewDashboardController.endSession()

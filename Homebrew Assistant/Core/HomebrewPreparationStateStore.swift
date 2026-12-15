@@ -17,6 +17,7 @@ struct HomebrewPreparationStateStore {
     private enum Entry {
         case status(HomebrewPreparationStatus)
         case prepared(PreparedHomebrew)
+        case saved([PreparedFile])
     }
 
     private var entries: [HomebrewOption.ID: Entry] = [:]
@@ -25,13 +26,19 @@ struct HomebrewPreparationStateStore {
         get {
             switch entries[optionID] {
             case .prepared: .readyToSave
+            case .saved: .saved
             case .status(let status): status
             case nil: .notSelected
             }
         }
         set {
             precondition(newValue != .readyToSave, "Readiness requires a prepared result")
-            entries[optionID] = .status(newValue)
+            if newValue == .saved, case .prepared(let result) = entries[optionID] {
+                // Keep only the inventory for the info button after releasing staging.
+                entries[optionID] = .saved(result.files)
+            } else {
+                entries[optionID] = .status(newValue)
+            }
         }
     }
 
@@ -42,6 +49,14 @@ struct HomebrewPreparationStateStore {
     func prepared(for id: HomebrewOption.ID) -> PreparedHomebrew? {
         guard case .prepared(let result) = entries[id] else { return nil }
         return result
+    }
+
+    func files(for id: HomebrewOption.ID) -> [PreparedFile]? {
+        switch entries[id] {
+        case .prepared(let result): result.files
+        case .saved(let files): files
+        default: nil
+        }
     }
 
     mutating func reset() { entries.removeAll() }

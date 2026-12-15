@@ -169,7 +169,7 @@ struct SDExportTests {
     }
 
     #if DEBUG
-    @Test func nextUnlocksOnlyAfterVerificationAndStartOverResets() async throws {
+    @Test func dashboardWritesAndVerifiesWithoutOpeningAnotherStep() async throws {
         let fixture = try Fixture()
         var store = HomebrewPreparationStateStore()
         store.publish(fixture.prepared, for: .builtIn(.hackMii))
@@ -179,30 +179,38 @@ struct SDExportTests {
         session.goForward()
         let option = try #require(dashboard.visibleOptions.first { $0.id == .builtIn(.hackMii) })
         dashboard.setOption(option, isSelected: true)
-        let action = try #require(session.bottomBarState.configuration.contextualActions.first)
-        action.perform()
         let first = try #require(session.fileReview)
-        session.fileReview = nil
-        #expect(!session.bottomBarState.canGoForward)
-        action.perform()
+        #expect(dashboard.archiveContents(for: option) == fixture.prepared.files)
+        #expect(session.bottomBarState.configuration.contextualActions.map(\.titleKey) == ["export.write"])
+        #expect(!session.bottomBarState.showsNext)
+        session.goBack()
+        session.goForward()
         let review = try #require(session.fileReview)
+        #expect(first.id != review.id)
         #expect(session.writeAndVerify(reviewID: first.id) == nil)
         let task = try #require(session.writeAndVerify(reviewID: review.id))
         #expect(session.writeAndVerify(reviewID: review.id) == nil)
         #expect(!session.bottomBarState.canGoForward)
+        #expect(session.bottomBarState.configuration.contextualActions.map(\.titleKey) == ["export.cancel"])
+        #expect(session.bottomBarState.isWriting)
+        session.goBack()
+        #expect(session.coordinator.selectedItem == .fixed(.chooseItems))
         await task.value
         #expect(session.exportState == .verified)
         #expect(dashboard.status(for: option) == .saved)
         #expect(try Data(contentsOf: review.volume.volumeURL.appending(path: "Notes/one.txt")) == fixture.bytes)
-        session.fileReview = nil
-        #expect(session.bottomBarState.canGoForward)
-        session.goForward()
-        #expect(session.coordinator.selectedItem == .fixed(.finished))
-        #expect(session.receipt?.fileCount == 2)
+        #expect(!session.bottomBarState.canGoForward)
+        #expect(!session.bottomBarState.showsNext)
+        #expect(session.coordinator.selectedItem == .fixed(.chooseItems))
+        #expect(session.coordinator.isCompleted(.fixed(.chooseItems)))
+        #expect(dashboard.archiveContents(for: option) == fixture.prepared.files)
+        #expect(dashboard.preparedPayloadURL(for: option) == nil)
+        #expect(session.fileReview?.fileCount == 2)
         let restart = try #require(session.bottomBarState.configuration.contextualActions.first)
         restart.perform()
         #expect(session.coordinator.selectedItem == .fixed(.sdCardSelection))
-        #expect(session.receipt == nil)
+        #expect(session.fileReview == nil)
+        #expect(dashboard.archiveContents(for: option) == nil)
         #expect(!FileManager.default.fileExists(atPath: review.volume.volumeURL.path))
     }
     #endif

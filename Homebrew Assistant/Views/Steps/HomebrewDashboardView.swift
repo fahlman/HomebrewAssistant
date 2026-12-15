@@ -63,7 +63,8 @@ struct HomebrewDashboardView: View {
                 HomebrewOptionCard(
                     option: option,
                     isSelected: selectionBinding(for: option),
-                    status: controller.status(for: option)
+                    status: controller.status(for: option),
+                    archiveFiles: controller.archiveContents(for: option)
                 )
                 .accessibilityElement(children: .contain)
             }
@@ -103,6 +104,8 @@ private struct HomebrewOptionCard: View {
     let option: HomebrewOption
     @Binding var isSelected: Bool
     let status: HomebrewPreparationStatus
+    let archiveFiles: [PreparedFile]?
+    @State private var showsContents = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -119,6 +122,28 @@ private struct HomebrewOptionCard: View {
                 progressView
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+
+            if let archiveFiles {
+                Button {
+                    showsContents.toggle()
+                } label: {
+                    Image(systemName: "info.circle")
+                        .font(.title3)
+                        .frame(width: 24, height: 24)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .help(String(localized: "archive.show"))
+                .accessibilityLabel(String(localized: "archive.show"))
+                .accessibilityValue(option.name)
+                .accessibilityIdentifier("homebrew.zip.\(option.id.rawValue)")
+                .popover(isPresented: $showsContents) {
+                    ArchiveContentsView(name: option.name, files: archiveFiles)
+                }
+            }
+        }
+        .onChange(of: archiveFiles == nil) { _, missing in
+            if missing { showsContents = false }
         }
         .padding(.vertical, 12)
         .padding(.horizontal, 12)

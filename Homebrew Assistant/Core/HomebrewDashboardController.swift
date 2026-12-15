@@ -30,12 +30,18 @@ final class HomebrewDashboardController: ObservableObject {
     @Published private(set) var actionState: HomebrewDashboardActionState
     @Published private(set) var preparationTransitions: [HomebrewPreparationStateTransition]
 
-    var onReview: (() -> Void)?
+    var preparationDidChange: (() -> Void)?
+
+    func archiveContents(for option: HomebrewOption) -> [PreparedFile]? {
+        guard isSelected(option), let files = preparationStateStore.files(for: option.id),
+              !files.isEmpty else { return nil }
+        return files
+    }
 
     var preparedGroups: [PreparedFileReview.Group]? {
         guard actionState == .readyToSave else { return nil }
         var groups: [PreparedFileReview.Group] = []
-        for option in selectedOptions {
+        for option in selectedOptions where status(for: option) != .saved {
             guard let result = preparationStateStore.prepared(for: option.id), !result.files.isEmpty else {
                 return nil
             }
@@ -349,6 +355,7 @@ final class HomebrewDashboardController: ObservableObject {
         if self.actionState != actionState {
             self.actionState = actionState
         }
+        preparationDidChange?()
     }
 
     private func initialPreparationStatus(for option: HomebrewOption) -> HomebrewPreparationStatus {

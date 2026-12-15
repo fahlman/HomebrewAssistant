@@ -56,7 +56,9 @@ final class HomebrewAssistantUITests: XCTestCase {
         toggle.click()
         XCTAssertTrue(download.waitForExistence(timeout: 5))
         XCTAssertTrue(download.isEnabled)
-        XCTAssertFalse(app.buttons["bottom.next"].isEnabled)
+        XCTAssertFalse(app.buttons["bottom.next"].exists)
+        XCTAssertFalse(app.buttons["bottom.contextual.chooseHomebrew.review.button"].exists)
+        XCTAssertFalse(app.sheets.firstMatch.exists)
         toggle.click()
         XCTAssertTrue(download.waitForNonExistence(timeout: 5))
         #endif

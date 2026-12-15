@@ -26,7 +26,7 @@ final class WorkflowSessionController: ObservableObject {
 
     @Published private(set) var bottomBarState: WorkflowBottomBarState
 
-    @Published var fileReview: PreparedFileReview? {
+    @Published private(set) var fileReview: PreparedFileReview? {
         didSet {
             if oldValue?.id != fileReview?.id {
                 exportTask?.cancel()
@@ -37,8 +37,6 @@ final class WorkflowSessionController: ObservableObject {
     }
     @Published private(set) var exportState: SDExportState = .idle
     private var exportTask: Task<Void, Never>?
-    @Published private(set) var receipt: PreparedFileReview?
-    @Published var reviewUnavailable = false
 
     private var updatingReadiness = false
     private var previousVolume: DiskVolumeMetadata?
@@ -53,31 +51,12 @@ final class WorkflowSessionController: ObservableObject {
         self.sdSelectionController = sdSelectionController
         self.homebrewDashboardController = homebrewDashboardController ?? HomebrewDashboardController()
         self.bottomBarState = .initial
-        self.homebrewDashboardController.onReview = { [weak self] in self?.reviewPreparedFiles() }
-        self.homebrewDashboardController.$selectedOptionIDs
-            .dropFirst()
-            .sink { [weak self] _ in self?.fileReview = nil }
-            .store(in: &cancellables)
         bindSelectedStepDisplayChanges()
         bindHomebrewDashboardActionBottomBarChanges()
         bindSDSelectionReadinessToWorkflowState()
         bindSDSelectionActionBottomBarChanges()
         synchronizeWorkflowStepStates()
         synchronizeBottomBarState()
-    }
-
-    private func reviewPreparedFiles() {
-        guard coordinator.selectedItem == .fixed(.chooseItems),
-              homebrewDashboardController.actionState == .readyToSave else { return }
-        sdSelectionController.revalidateSelectedVolume()
-        // Revalidation clears preparation if the volume disappears or changes.
-        guard case .ready(let volume) = sdSelectionController.readiness,
-              volume.volumeUUID?.isEmpty == false,
-              let groups = homebrewDashboardController.preparedGroups else {
-            reviewUnavailable = true
-            return
-        }
-        fileReview = PreparedFileReview(volume: volume, groups: groups)
     }
 
     @discardableResult
@@ -87,6 +66,7 @@ final class WorkflowSessionController: ObservableObject {
               let source = homebrewDashboardController.exportSource(for: review) else { return nil }
 
         exportState = .working(.init(phase: .checking, path: "", index: 0, count: review.fileCount))
+        synchronizeBottomBarState()
         homebrewDashboardController.recordExport(.exportStarted)
         let task = Task { [weak self] in
             let failure: SDExportError?
@@ -115,8 +95,8 @@ final class WorkflowSessionController: ObservableObject {
                 }
                 self.exportState = .failed(failure, path: path)
                 self.homebrewDashboardController.recordExport(failure == .cancelled ? .exportCancelled : .exportFailed)
+                self.synchronizeBottomBarState()
             } else {
-                self.receipt = review
                 self.exportState = .verified
                 self.homebrewDashboardController.finishExport(review)
             }
@@ -130,6 +110,7 @@ final class WorkflowSessionController: ObservableObject {
     }
 
     func goBack() {
+        guard !exportState.isWorking else { return }
         coordinator.goBack()
     }
 
@@ -138,12 +119,10 @@ final class WorkflowSessionController: ObservableObject {
     }
 
     private func handleSelectedStepChange(to selectedItem: WorkflowItem?) {
-        fileReview = nil
-        if selectedItem == .fixed(.finished), receipt != nil {
-            coordinator.mark(.fixed(.finished), as: StepState(status: .completed))
-        }
         if selectedItem == .fixed(.sdCardSelection), !updatingReadiness {
             sdSelectionController.revalidateSelectedVolume()
+        } else if selectedItem == .fixed(.chooseItems) {
+            refreshPreparedFiles()
         }
 
         synchronizeBottomBarState()
@@ -161,14 +140,27 @@ final class WorkflowSessionController: ObservableObject {
     }
 
     private func bindHomebrewDashboardActionBottomBarChanges() {
-        homebrewDashboardController.$actionState
-            .dropFirst()
-            .sink { [weak self] actionState in
-                if actionState != .complete { self?.fileReview = nil }
-                self?.updateChooseHomebrewState(for: actionState)
-                self?.synchronizeBottomBarState(dashboardActionState: actionState)
-            }
-            .store(in: &cancellables)
+        // Read selection and prepared files together after the state mutation.
+        // @Published otherwise supplies the new phase before the stored value changes.
+        homebrewDashboardController.preparationDidChange = { [weak self] in
+            guard let self else { return }
+            self.refreshPreparedFiles()
+            self.updateChooseHomebrewState(for: self.homebrewDashboardController.actionState)
+            self.synchronizeBottomBarState()
+        }
+    }
+
+    private func refreshPreparedFiles() {
+        let dashboard = homebrewDashboardController
+        if dashboard.actionState == .complete && exportState == .verified { return }
+        guard coordinator.selectedItem == .fixed(.chooseItems),
+              let groups = dashboard.preparedGroups,
+              let volume = previousVolume else {
+            if fileReview != nil { fileReview = nil }
+            return
+        }
+        if fileReview?.groups == groups && fileReview?.volume == volume { return }
+        fileReview = PreparedFileReview(volume: volume, groups: groups)
     }
 
     private func bindSDSelectionReadinessToWorkflowState() {
@@ -176,6 +168,7 @@ final class WorkflowSessionController: ObservableObject {
             .dropFirst()
             .sink { [weak self] readiness in
                 self?.updateSDCardSelectionState(for: readiness)
+                self?.refreshPreparedFiles()
                 self?.synchronizeBottomBarState()
             }
             .store(in: &cancellables)
@@ -190,48 +183,47 @@ final class WorkflowSessionController: ObservableObject {
             .store(in: &cancellables)
     }
 
-    private func synchronizeBottomBarState(
-        sdActionState: SDSelectionActionState? = nil,
-        dashboardActionState: HomebrewDashboardActionState? = nil
-    ) {
+    private func synchronizeBottomBarState(sdActionState: SDSelectionActionState? = nil) {
+        let configuration: WorkflowBottomBarConfiguration
+        switch coordinator.selectedItem {
+        case .fixed(.sdCardSelection):
+            configuration = sdSelectionController.bottomBarConfiguration(for: sdActionState ?? sdSelectionController.actionState)
+        case .fixed(.chooseItems):
+            configuration = dashboardConfiguration()
+        case nil:
+            configuration = .automatic
+        }
         bottomBarState = WorkflowBottomBarState(
             canGoBack: coordinator.canGoBack,
             canGoForward: coordinator.canGoForward,
-            configuration: selectedStepBottomBarConfiguration(
-                sdActionState: sdActionState,
-                dashboardActionState: dashboardActionState
-            )
+            showsNext: coordinator.selectedItem == .fixed(.sdCardSelection),
+            isWriting: exportState.isWorking,
+            configuration: configuration
         )
     }
 
-    private func selectedStepBottomBarConfiguration(
-        sdActionState: SDSelectionActionState? = nil,
-        dashboardActionState: HomebrewDashboardActionState? = nil
-    ) -> WorkflowBottomBarConfiguration {
-        switch coordinator.selectedItem {
-        case .fixed(.sdCardSelection):
-            if let sdActionState {
-                return sdSelectionController.bottomBarConfiguration(for: sdActionState)
+    private func dashboardConfiguration() -> WorkflowBottomBarConfiguration {
+        let action: WorkflowStepAction
+        if exportState.isWorking {
+            action = WorkflowStepAction(titleKey: "export.cancel", systemImageName: "stop.circle") { [weak self] in
+                self?.cancelExport()
             }
-
-            return sdSelectionController.bottomBarConfiguration
-        case .fixed(.chooseItems):
-            if let dashboardActionState {
-                return homebrewDashboardController.bottomBarConfiguration(for: dashboardActionState)
+        } else if exportState == .verified {
+            action = WorkflowStepAction(titleKey: "workflow.finished.restart", systemImageName: "arrow.counterclockwise") { [weak self] in
+                guard let self, self.exportState == .verified else { return }
+                self.homebrewDashboardController.endSession()
+                self.sdSelectionController.reset()
+                self.coordinator.resetWorkflow()
             }
-
+        } else if let review = fileReview, review.isExportable {
+            let id = review.id
+            action = WorkflowStepAction(titleKey: "export.write", systemImageName: "sdcard") { [weak self] in
+                self?.writeAndVerify(reviewID: id)
+            }
+        } else {
             return homebrewDashboardController.bottomBarConfiguration
-        case .fixed(.finished):
-            return WorkflowBottomBarConfiguration(contextualActions: [
-                WorkflowStepAction(titleKey: "workflow.finished.restart", systemImageName: "arrow.counterclockwise") { [weak self] in
-                    self?.homebrewDashboardController.endSession()
-                    self?.sdSelectionController.reset()
-                    self?.coordinator.resetWorkflow()
-                }
-            ])
-        case nil:
-            return .automatic
         }
+        return WorkflowBottomBarConfiguration(contextualActions: [action], canGoForwardOverride: false)
     }
 
     private func updateSDCardSelectionState(for readiness: SDCardReadiness?) {
@@ -239,12 +231,12 @@ final class WorkflowSessionController: ObservableObject {
         // notification. Do not start a second check from that navigation.
         updatingReadiness = true
         defer { updatingReadiness = false }
-        fileReview = nil
         let current: DiskVolumeMetadata?
         if case .ready(let metadata) = readiness { current = metadata } else { current = nil }
         if let previousVolume,
            previousVolume.volumeURL != current?.volumeURL ||
            previousVolume.volumeUUID == nil || previousVolume.volumeUUID != current?.volumeUUID {
+            fileReview = nil
             homebrewDashboardController.endSession()
             coordinator.invalidateWorkflow(after: .fixed(.sdCardSelection))
         }
@@ -262,10 +254,6 @@ final class WorkflowSessionController: ObservableObject {
     }
 
     private func updateChooseHomebrewState(for actionState: HomebrewDashboardActionState) {
-        if actionState != .complete {
-            receipt = nil
-            coordinator.mark(.fixed(.finished), as: StepState(status: .notStarted))
-        }
         let stepState = stepState(for: actionState)
         let isCompleted = stepState.status == .completed
         if coordinator.isCompleted(.fixed(.chooseItems)) != isCompleted {
