@@ -3,7 +3,7 @@
 import Foundation
 import ZIPFoundation
 
-protocol HomebrewArchiveExtracting: Sendable {
+nonisolated protocol HomebrewArchiveExtracting: Sendable {
     func extractArchive(in attempt: PreparationAttempt, for option: HomebrewOption) async throws -> PreparedHomebrew
 }
 
