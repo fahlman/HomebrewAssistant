@@ -1,6 +1,6 @@
 # Workflow
 
-Homebrew Assistant uses a generated, user-driven workflow to prepare a removable SD card for selected Wii homebrew workflows. The app guides the user from SD card selection through item selection, preparation, review, writing, verification, and success.
+Homebrew Assistant uses one window to select an SD card and prepare homebrew. The dashboard keeps selection, downloading, writing, verification and results together.
 
 This document is the source of truth for user-visible workflow behavior: step order, screen behavior, button behavior, sidebar behavior, retry behavior, and session state. File ownership belongs in `Architecture.md`; recipe trust and signing rules belong in `RecipeTrustModel.md`.
 
@@ -8,30 +8,22 @@ The workflow must avoid hidden side effects. The app should not scan, download, 
 
 ## Workflow Overview
 
-The v1 workflow is generated from user choices:
+The sidebar has two fixed entries.
 
-1. SD Card Selection
-2. Choose Items
-3. Prepare Selected Items
-4. Review Setup
-5. Write and Verify Files
-6. Success / Next Steps
+1. SD Card Selection validates the selected card and enables Next.
+2. Choose Homebrew shows all item cards and the current action. The user stays here through verification and completion.
 
 There is no Full Disk Access step. Homebrew Assistant does not prompt the user to open System Settings for broad disk access. The user grants access only to the SD card volume they choose through the normal macOS selection flow.
-
-Unselected optional items are not shown as skipped workflow steps. They simply do not appear in the generated workflow.
-
-Progression is enabled only when required state exists, such as a validated SD card, at least one selected item, and a prepared/reviewed manifest.
 
 ## Layout Model
 
 Homebrew Assistant uses a native macOS sidebar/detail layout.
 
-- The left sidebar lists generated workflow steps in safe app-defined order and communicates each step’s state.
+- The left sidebar lists both entries and communicates each step’s state.
 - The right detail pane shows the selected step content.
 - A bottom navigation bar provides step-specific actions.
 - SD Card Selection starts the workflow and may offer Quit in the lower-left if appropriate.
-- Later reachable screens use Back in the lower-left.
+- Choose Homebrew uses Back in the lower-left.
 - Lower-right buttons are step-specific.
 
 Step state must be communicated through text, SF Symbols, layout, and accessibility labels, not color alone.
@@ -52,9 +44,7 @@ Examples of non-default actions:
 - Eject
 - Continue from destructive-warning dialogs
 
-Navigation buttons should communicate what happens next. Preparation steps enable Next only after the selected item has been successfully prepared or the workflow no longer needs that item.
-
-There is no Skip-as-default model. Users choose items up front in Choose Items. Items not selected are omitted from the generated workflow instead of appearing as skipped steps.
+Next appears only on SD Card Selection. Choose Homebrew shows the applicable action such as Download or Write & Verify. Writing requires a separate click. During a write the dashboard offers Cancel and locks selection and navigation. A verified result offers Start Over.
 
 ## Step States
 
@@ -99,9 +89,9 @@ The app must not trust a volume merely because the user selected it. If the sele
 
 Non-FAT32 SD cards are not formatted by Homebrew Assistant. The app may guide the user to Disk Utility with clear warning text.
 
-## 2. Choose Items
+## 2. Choose Homebrew
 
-Choose Items lets the user decide what to prepare.
+Choose Homebrew lets the user decide what to prepare.
 
 The list combines two sources:
 
@@ -121,19 +111,11 @@ If the public recipe catalog is unavailable, invalid, or empty:
 
 The app should not show unverified public recipes as selectable.
 
-After the user confirms selected items, the sidebar/workflow is generated from the selected items in a safe app-defined order.
+Selection takes effect immediately. Category filters change visibility only.
 
-If the user returns to Choose Items and changes the selected item list, Homebrew Assistant must update the generated workflow to match the new selection. Items removed from the selection are removed from the workflow, and their prepared state, staged outputs, and manifest entries are discarded from the active session.
+Deselecting an item cancels its preparation and removes its files and metadata from the session.
 
-## 3. Prepare Selected Items
-
-Prepare Selected Items represents the preparation steps for the items the user selected.
-
-The generated workflow includes only selected items. Preparation steps may include:
-
-- Wilbrand preparation
-- HackMii preparation
-- Public recipe preparation, such as Priiloader, d2x cIOS, USB Loader GX, or future verified public recipes
+### Preparing selected items
 
 Preparation happens in app-controlled staging. No files are written to the SD card during preparation.
 
@@ -146,17 +128,17 @@ Preparation may involve:
 - Extracting archives with path-containment checks
 - Rejecting unsafe archive entries
 - Staging prepared files
-- Producing prepared item metadata for Review Setup
+- Recording file paths, sizes and checksums for the dashboard
 
-Preparation is coordinated by `ItemPreparationService`. Views should present state and user intent; they should not manually sequence download, checksum, extraction, and staging.
+Preparation is coordinated by the dashboard preparation executor. Views should present state and user intent; they should not manually sequence download, checksum, extraction, and staging.
 
-## Wilbrand Preparation
+### Wilbrand Preparation
 
 Wilbrand is an optional app-owned internal workflow item.
 
 Wilbrand does not provide a direct Download button in 1.0 because the user must visit the approved Wilbrand webpage and enter Wii-specific information to generate a custom exploit archive.
 
-When selected, the Wilbrand preparation step:
+The Wilbrand card handles user-provided archives.
 
 - Provides a non-default Open Browser button for the approved Wilbrand generation page.
 - Lets the user enter the Wii MAC address, target message date, and Wii System Menu version in the browser.
@@ -166,31 +148,30 @@ When selected, the Wilbrand preparation step:
 - Validates the selected archive for expected Wilbrand output shape.
 - Rejects unsafe paths, symlinks, hard links, absolute paths, and traversal attempts during validation/extraction.
 - Stages the validated result in app-controlled staging.
-- Produces prepared item metadata for Review Setup.
-- Enables Next after successful validation and staging.
+- Makes its validated ZIP contents available through the info button.
 
-No Wilbrand files are written to the SD card until Write and Verify Files.
+Imported archives are available for inspection only.
 
-## HackMii Preparation
+### HackMii Preparation
 
 HackMii is an optional app-owned internal/bootstrap workflow item.
 
-When selected, the HackMii preparation step:
+The HackMii card handles the approved download.
 
 - Presents the approved HackMii source and instructions.
 - Provides a non-default Download action when applicable.
 - Downloads only from the app-approved HackMii source.
 - Verifies expected files and checksums when available.
 - Stages downloaded and verified content only.
-- Enables Next after successful preparation.
+- Shows the prepared status and ZIP info button after successful preparation.
 
-No HackMii files are written to the SD card until Write and Verify Files.
+Writing requires an explicit Write & Verify action.
 
-## Public Recipe Preparation
+### Public Recipe Preparation
 
-Public recipe preparation steps are generated from verified public recipe metadata.
+Public recipe cards require verified public recipe metadata.
 
-When selected, a public recipe step:
+Each public recipe card presents the preparation workflow.
 
 - Presents localized recipe title, summary, instructions, warnings, and status.
 - Provides a non-default Download action when applicable.
@@ -198,91 +179,25 @@ When selected, a public recipe step:
 - Verifies downloaded content against trusted metadata.
 - Extracts archives safely when required.
 - Stages prepared files in the active session directory.
-- Enables Next after successful preparation.
+- Shows the prepared status and ZIP info button after successful preparation.
 
-Public recipe steps must not execute arbitrary scripts, request user-selected local files, declare browser actions, or perform internal/bootstrap behavior.
+Public recipe cards must not execute arbitrary scripts, request user-selected local files, declare browser actions, or perform internal/bootstrap behavior.
 
-No public recipe files are written to the SD card until Write and Verify Files.
+### ZIP details
 
-## 4. Review Setup
+Each prepared ZIP has an optional **ⓘ** button. Its popover lists validated regular files by relative path, individual sizes, file count and expanded size. Closing it has no effect on the selection or write eligibility. It stays available after successful verification. Deselecting the item removes the inventory.
 
-Review Setup summarizes the complete write plan before any files are copied to the SD card.
+### Writing and verification
 
-This step should display:
+The dashboard displays the card, total size, available space when known, and any file conflicts. Write & Verify applies to the entire eligible selection, including filtered-out items. It never runs automatically. The dashboard shows the current operation, file and progress, then either an actionable error or verified completion. Back and selection controls are unavailable during writing. Cancel stops work at a safe boundary.
 
-- User-approved, validated SD card name
-- Granted mounted volume path or display location
-- Capacity and free space
-- Selected/prepared internal workflows and public recipes
-- Staged files to be copied
-- Destination paths
-- Required space
-- Overwrite warnings
-- Verification expectations
-- Any relevant source or trust warnings
-
-The app must clearly identify the target volume and any overwrite risk before writing begins.
-
-Review Setup must never rely on stale manifests from previous app launches.
-
-The Write action is non-default because it changes files on removable storage.
-
-## 5. Write and Verify Files
-
-Write and Verify Files is the only step that copies prepared files to the user-approved, validated SD card volume.
-
-This step:
-
-- Uses the current session manifest.
-- Copies from the prepared staging layout to the user-approved, validated SD card volume.
-- Limits writes to the approved SD card volume destination.
-- Shows per-file and overall progress.
-- Shows the current operation.
-- Performs post-copy verification.
-- Reports recoverable and fatal errors.
-- Supports cancellation when safe.
-- Writes diagnostics for troubleshooting.
-
-This step must not format, erase, repartition, repair, or modify disk structure.
-
-Verification is part of this step in v1 rather than a separate sidebar step.
-
-## 6. Success / Next Steps
-
-Success confirms that writing and verification completed.
-
-This step should display:
-
-- Completion confirmation
-- Included/prepared items
-- Verification status
-- User-approved, validated SD card name
-- Clear next-step instructions
-- User-initiated Eject button
-- Start New Workflow action
-
-Eject is never the default button because it changes device state.
-
-If eject succeeds:
-
-- Confirm it is safe to remove the SD card.
-- Disable the Eject action.
-
-If eject fails:
-
-- Show an actionable error.
-- Explain that another app may be using the SD card.
-- Suggest closing Finder windows or other apps using the card.
-- Allow retry.
-- Remind the user they can eject manually in Finder.
-
-Starting a new workflow clears session-scoped state, active scoped-access state, and staging data, then returns to SD Card Selection.
+Completion stays on Choose Homebrew. Start Over clears session state and returns to SD Card Selection. The user can eject a physical SD card in Finder.
 
 ## Session State
 
 Workflow execution state is session-scoped.
 
-Changing the selected item list during the active session invalidates preparation state for removed items. Removed items must not remain in Review Setup, Write and Verify Files, diagnostics summaries, or the final success summary.
+Changing the selected item list during the active session invalidates preparation state for removed items. Removed items must not remain in the file inventory, write plan, diagnostics or results.
 
 The app must not persist across launches:
 
@@ -301,12 +216,12 @@ On launch, the app starts fresh at SD Card Selection. Each window owns its selec
 
 Failure states should be actionable.
 
-The app should explain:
+Each error should answer these questions.
 
-- What failed
-- Why the app cannot continue yet
-- What the user can do next
-- Whether retrying is safe
+- What failed?
+- Why did work stop?
+- What can the user do next?
+- Is it safe to retry?
 
 Examples:
 
@@ -323,11 +238,9 @@ The app must never silently continue after a trust, validation, extraction, writ
 
 ### Current implementation
 
-Choose Homebrew opens Review Files when every selected item is prepared, including items hidden by a filter. The sheet refreshes the card identity, displays the paths relative to its root, and shows sizes and available space. Closing the sheet retains preparation. Next stays disabled until verification succeeds.
-
 Write & Verify is an explicit, non-default action for the built-in checksum-pinned download. Imports and mixed selections are review-only. Before writing, the app checks scoped access, the original mount and volume identity, removable Secure Digital media, writable external storage, confirmed FAT32, paths, staged hashes, existing files and capacity. It keeps identical files and refuses replacements. Size estimates exclude filesystem overhead. A full card or an I/O error can still interrupt a copy.
 
-The app publishes each new file separately and reopens all final files to verify length and SHA-256. Cancellation or failure can leave completed files and directories on the card. A retry verifies those files again. After successful verification, Done closes the sheet and Next opens Finish. Eject physical cards in Finder. Start Over clears the session.
+The app publishes each new file separately and reopens all final files to verify length and SHA-256. Cancellation or failure can leave completed files and directories on the card. A retry verifies those files again. The dashboard marks the item saved only after verification.
 
 Debug builds offer Use Simulated SD Card on the first screen. Each window owns an isolated temporary folder. Changing the card, starting over or closing the window removes that folder. Simulation exercises copying and verification without testing physical media, FAT32 behavior or sandbox access to a removable volume.
 
@@ -338,12 +251,12 @@ The workflow should follow these principles:
 - No Full Disk Access gate.
 - No hidden permission maze.
 - User selection grants scoped filesystem access; Disk Arbitration validation determines SD card eligibility.
-- Internal workflows and public recipes are selected up front in Choose Items.
+- Internal workflows and public recipes are selected up front in Choose Homebrew.
 - Unselected optional items do not appear as skipped workflow steps.
 - Preparation steps never write directly to the SD card.
 - Downloads, imports, extraction, and validation happen in staging.
 - Archive extraction must enforce destination containment before writing extracted files.
-- The final write happens only after Review Setup and only to the user-approved, validated SD card volume.
+- The final write requires an explicit action and targets only the approved, validated SD card volume.
 - Risky actions require clear user intent and are never default buttons.
 - Destructive disk operations are out of scope.
 - Ambiguous disk, scoped-access, recipe, source, archive, signature, or verification state fails safe.

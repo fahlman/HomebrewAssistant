@@ -1,4 +1,5 @@
 // Exercise the production file service with inert data and isolated directories.
+import Combine
 import CryptoKit
 import Foundation
 import Testing
@@ -169,6 +170,48 @@ struct SDExportTests {
     }
 
     #if DEBUG
+    private struct SampleDownload: HomebrewPreparationExecutor {
+        let prepared: PreparedHomebrew
+
+        func perform(
+            _ action: HomebrewPreparationAction, for option: HomebrewOption,
+            update: @escaping @MainActor (PreparationUpdate) -> Void
+        ) async {
+            guard action == .download else { return }
+            update(.prepared(prepared, .downloadCompleted))
+        }
+    }
+
+    @Test func downloadOffersDirectWriteWithoutOpeningZIPDetails() async throws {
+        let fixture = try Fixture()
+        let dashboard = HomebrewDashboardController(preparationExecutor: SampleDownload(prepared: fixture.prepared))
+        let session = WorkflowSessionController(homebrewDashboardController: dashboard)
+        session.sdSelectionController.selectSimulatedCard()
+        session.goForward()
+        let option = try #require(dashboard.visibleOptions.first { $0.id == .builtIn(.hackMii) })
+        dashboard.setOption(option, isSelected: true)
+        #expect(dashboard.archiveContents(for: option) == nil)
+        #expect(session.bottomBarState.configuration.contextualActions.map(\.titleKey) == ["chooseHomebrew.download.button"])
+        await dashboard.perform(.download)
+        let write = try #require(session.bottomBarState.configuration.contextualActions.first)
+        #expect(write.titleKey == "export.write")
+        #expect(session.bottomBarState.configuration.defaultAction == nil)
+        let root = try #require(session.sdSelectionController.selectedVolumeURL)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: root.path).isEmpty)
+        write.perform()
+        for await state in session.$exportState.values where !state.isWorking {
+            #expect(state == .verified)
+            break
+        }
+        #expect(try Data(contentsOf: root.appending(path: "Notes/one.txt")) == fixture.bytes)
+        #expect(session.coordinator.selectedItem == .fixed(.chooseItems))
+        #expect(session.bottomBarState.configuration.contextualActions.map(\.titleKey) == ["workflow.finished.restart"])
+        #expect(dashboard.archiveContents(for: option)?.count == 2)
+        dashboard.setOption(option, isSelected: false)
+        #expect(dashboard.archiveContents(for: option) == nil)
+        #expect(session.exportState == .idle)
+    }
+
     @Test func dashboardWritesAndVerifiesWithoutOpeningAnotherStep() async throws {
         let fixture = try Fixture()
         var store = HomebrewPreparationStateStore()

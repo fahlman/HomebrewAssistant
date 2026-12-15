@@ -23,7 +23,7 @@ When a file header and this document disagree, update whichever one is stale. Fo
 
 - Workflow session: One user run through the app from setup through SD card write completion, cancellation, reset, or app exit.
 - Workflow item: One generated sidebar item in the active workflow session.
-- Fixed workflow step: An app-owned workflow step that is always part of the generated workflow, such as SD card selection or the Homebrew dashboard.
+- Fixed workflow step: An app-owned workflow step that is always part of the sidebar, such as SD card selection or the Homebrew dashboard.
 - Built-in workflow: App-owned selectable behavior bundled with the app, such as Wilbrand or HackMii, that may require special trusted handling.
 - Public recipe: A declarative recipe loaded from the signed Homebrew Assistant Recipes catalog.
 - Homebrew option: A selectable dashboard item that may be backed by either a built-in workflow or a public recipe.
@@ -39,9 +39,9 @@ The dashboard tracks one active operation per option and accepts updates only fr
 
 ## Export ownership
 
-The workflow session binds an explicit write request to the open review and cancels it if that review becomes invalid. The dashboard retains the prepared files until verified completion. The selection controller confirms current access and supplies fresh volume metadata. Only Debug builds can substitute an app-created temporary directory with a checked filesystem identity.
+The workflow session binds an explicit write request to the current selection and cancels it if the prepared file list or selected volume becomes invalid. The dashboard retains the prepared files until verified completion. The selection controller confirms current access and supplies fresh volume metadata. Only Debug builds can substitute an app-created temporary directory with a checked filesystem identity.
 
-`SDExportService` checks the manifest, streams copies, and verifies final file hashes. `SDFileTree` traverses by directory descriptor and publishes temporary files with exclusive rename. The review sheet presents progress, errors and cancellation. It never opens files itself.
+`SDExportService` checks the manifest, streams copies, and verifies final file hashes. `SDFileTree` traverses by directory descriptor and publishes temporary files with exclusive rename. Choose Homebrew shows progress, errors and cancellation inline. Each ZIP info button reads the validated inventory from the preparation store. The store keeps the inventory after successful verification and releases the staging directory.
 
 ## Core Principles
 
@@ -100,7 +100,7 @@ The app layer should not own workflow business logic, disk operations, scoped SD
 
 ### Core
 
-The core layer owns workflow session state, generated workflow items, fixed workflow steps, dashboard coordination, internal workflow catalog metadata, step state, and shared workflow actions.
+The core layer owns workflow session state, fixed workflow steps, dashboard coordination, internal workflow catalog metadata, step state, and shared workflow actions.
 
 Core types may coordinate user intent and workflow state, but they should not perform risky service work directly. Disk access, validation, preparation, downloads, archive extraction, staging, writing, and ejection should stay behind focused service boundaries when those behaviors exist.
 
