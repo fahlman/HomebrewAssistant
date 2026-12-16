@@ -22,7 +22,7 @@ There is no Full Disk Access gate in the preferred workflow. The app uses sandbo
 
 ## Key Principles
 
-- Native macOS app targeting macOS 27.0 or later.
+- Native macOS app targeting macOS 27.3 or later.
 - SwiftUI-first interface with native macOS APIs preferred.
 - No broad Full Disk Access requirement for the preferred workflow.
 - No TCC database inspection.
