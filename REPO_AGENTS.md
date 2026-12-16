@@ -40,6 +40,58 @@ Assistant app in `fahlman/HomebrewAssistant`.
   localization tests. Use injected disk metadata and services for verification;
   do not make a real SD-card write part of an ordinary automated test.
 
+### Choosing checks
+
+Match the checks to the change, as
+[shared §4](https://github.com/fahlman/AgentGuidelines/blob/main/guides/AGENTS.md#4-checking-your-work)
+says. No check is required on every commit just because it exists, and nothing
+here asks for the full suite on every commit.
+
+- **Fast check.** For a change that cannot affect app behavior or what the user
+  sees or does (build settings, toolchain, project metadata), run one clean build
+  plus the unit tests only:
+
+  ```sh
+  xcodebuild clean test -project "Homebrew Assistant.xcodeproj" \
+    -scheme "Homebrew Assistant" -destination 'platform=macOS' \
+    -only-testing:"Homebrew AssistantTests" -derivedDataPath DerivedData
+  ```
+
+  Keep `DerivedData` inside the task's own worktree. A change that only edits
+  documentation needs `git diff --check <base> <head>` on the committed change
+  and a read-through, not a build.
+- **Reusing a result.** A passing result covers a later run only for the same
+  commit, settings, toolchain, and resolved dependencies. `Package.resolved` is
+  not tracked here, so record the Xcode and Swift versions
+  (`xcodebuild -version`, `swift --version`) and the resolved Sparkle and
+  ZIPFoundation versions with every result. Rerun when any of these changes or
+  after a failure's fix. A passing full test plan that includes
+  `Homebrew AssistantTests` counts as the unit-test requirement; don't run the
+  unit tests again.
+- **Unit tests beyond the fast check.** A change to behavior, models,
+  controllers, preparation, disk validation, or localization runs the same
+  command plus any new tests for it, and the PR names the relevant existing tests.
+- **Full suite or UI tests.** Run `Homebrew AssistantUITests` (or the whole
+  `Homebrew Assistant.xctestplan`) when a change can affect what the user sees or
+  does: views, windows, menus, settings, navigation, accessibility, keyboard
+  control, appearance, or app launch, including a build-setting or toolchain
+  change that could affect startup. The one existing UI test only launches the
+  app and checks Quit and Next, so when the change touches another interaction,
+  also cover that interaction (add or extend a test, or say what was checked by
+  hand). Always run them before a release. Skip them for changes that cannot
+  affect any of this, such as documentation.
+- **Mac time.** The Mac is shared. Every build, test, or run needs a time
+  granted by Claude's cross-project manager and relayed by the project
+  coordinator; don't schedule your own. Say in the request that the unit tests use
+  the app as their test host (`TEST_HOST`), so the app appears on screen while
+  they run. UI tests, anything that opens windows or drives the screen or
+  keyboard, and any timed run also need the Mac hands-off (nobody using it). The
+  assigned operator then follows
+  [fahlman/AgentGuidelines#22](https://github.com/fahlman/AgentGuidelines/issues/22):
+  read the full list and queued jobs, post ACTIVE, re-read the list in a separate
+  step, yield to any earlier or competing ACTIVE, run one at a time, and post
+  RELEASED after every worker has stopped. No test writes to a real SD card.
+
 ## Toolchain and platforms
 
 Settings inspected on 2026-12-15 in `Homebrew Assistant.xcodeproj/project.pbxproj`.
