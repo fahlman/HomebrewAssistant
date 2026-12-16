@@ -40,6 +40,43 @@ Assistant app in `fahlman/HomebrewAssistant`.
   localization tests. Use injected disk metadata and services for verification;
   do not make a real SD-card write part of an ordinary automated test.
 
+### Choosing checks
+
+Match the checks to the change ([AGENTS.md §4](../AGENTS.md#4-checking-your-work));
+no check is required on every commit just because it exists. Nothing here asks
+for the full suite on every commit.
+
+- **Fast check.** For a change that touches no UI and no app behavior (build
+  settings, toolchain, documentation-adjacent project files), run one clean build
+  plus the unit tests only, once per commit, and reuse that result for the same
+  commit:
+
+  ```sh
+  xcodebuild clean test -project "Homebrew Assistant.xcodeproj" \
+    -scheme "Homebrew Assistant" -destination 'platform=macOS' \
+    -only-testing:"Homebrew AssistantTests" -derivedDataPath DerivedData
+  ```
+
+  Keep `DerivedData` inside the task's own worktree, and record
+  `xcodebuild -version` and `swift --version` with the result. A change that only
+  edits documentation needs `git diff --check` and a read-through, not a build.
+- **Unit tests, without the fast-check limits.** A change to behavior, models,
+  controllers, preparation, disk validation or localization runs the same command
+  plus any new tests for it, with the relevant existing tests named in the PR.
+- **Full suite or UI tests.** Run `Homebrew AssistantUITests` (or the whole
+  `Homebrew Assistant.xctestplan`) only when a change affects what the user sees
+  or does: views, windows, menus, settings, navigation, accessibility,
+  keyboard control, appearance, or app launch. Also run them before a release.
+  Ask for them in the PR; don't run them for toolchain, build-setting or
+  documentation changes.
+- **Hands-off Mac.** UI tests and anything that opens windows, drives the
+  screen or keyboard, or is timed need the Mac to be hands-off (nobody using it),
+  so book a slot on [fahlman/AgentGuidelines#22](https://github.com/fahlman/AgentGuidelines/issues/22)
+  first: post ACTIVE, re-read the list in a separate step, yield to any earlier or
+  competing ACTIVE, and post RELEASED afterward. The unit tests above open the
+  app briefly in the background, so run them in the slot the project coordinator
+  gives, one run at a time. No test should write to a real SD card.
+
 ## Toolchain and platforms
 
 Settings inspected on 2026-12-15 in `Homebrew Assistant.xcodeproj/project.pbxproj`.
