@@ -42,14 +42,14 @@ Assistant app in `fahlman/HomebrewAssistant`.
 
 ### Choosing checks
 
-Match the checks to the change ([AGENTS.md §4](../AGENTS.md#4-checking-your-work));
-no check is required on every commit just because it exists. Nothing here asks
-for the full suite on every commit.
+Match the checks to the change, as
+[shared §4](https://github.com/fahlman/AgentGuidelines/blob/main/guides/AGENTS.md#4-checking-your-work)
+says. No check is required on every commit just because it exists, and nothing
+here asks for the full suite on every commit.
 
-- **Fast check.** For a change that touches no UI and no app behavior (build
-  settings, toolchain, documentation-adjacent project files), run one clean build
-  plus the unit tests only, once per commit, and reuse that result for the same
-  commit:
+- **Fast check.** For a change that cannot affect app behavior or what the user
+  sees or does (build settings, toolchain, project metadata), run one clean build
+  plus the unit tests only:
 
   ```sh
   xcodebuild clean test -project "Homebrew Assistant.xcodeproj" \
@@ -57,25 +57,40 @@ for the full suite on every commit.
     -only-testing:"Homebrew AssistantTests" -derivedDataPath DerivedData
   ```
 
-  Keep `DerivedData` inside the task's own worktree, and record
-  `xcodebuild -version` and `swift --version` with the result. A change that only
-  edits documentation needs `git diff --check` and a read-through, not a build.
-- **Unit tests, without the fast-check limits.** A change to behavior, models,
-  controllers, preparation, disk validation or localization runs the same command
-  plus any new tests for it, with the relevant existing tests named in the PR.
+  Keep `DerivedData` inside the task's own worktree. A change that only edits
+  documentation needs `git diff --check <base> <head>` on the committed change
+  and a read-through, not a build.
+- **Reusing a result.** A passing result covers a later run only for the same
+  commit, settings, toolchain, and resolved dependencies. `Package.resolved` is
+  not tracked here, so record the Xcode and Swift versions
+  (`xcodebuild -version`, `swift --version`) and the resolved Sparkle and
+  ZIPFoundation versions with every result. Rerun when any of these changes or
+  after a failure's fix. A passing full test plan that includes
+  `Homebrew AssistantTests` counts as the unit-test requirement; don't run the
+  unit tests again.
+- **Unit tests beyond the fast check.** A change to behavior, models,
+  controllers, preparation, disk validation, or localization runs the same
+  command plus any new tests for it, and the PR names the relevant existing tests.
 - **Full suite or UI tests.** Run `Homebrew AssistantUITests` (or the whole
-  `Homebrew Assistant.xctestplan`) only when a change affects what the user sees
-  or does: views, windows, menus, settings, navigation, accessibility,
-  keyboard control, appearance, or app launch. Also run them before a release.
-  Ask for them in the PR; don't run them for toolchain, build-setting or
-  documentation changes.
-- **Hands-off Mac.** UI tests and anything that opens windows, drives the
-  screen or keyboard, or is timed need the Mac to be hands-off (nobody using it),
-  so book a slot on [fahlman/AgentGuidelines#22](https://github.com/fahlman/AgentGuidelines/issues/22)
-  first: post ACTIVE, re-read the list in a separate step, yield to any earlier or
-  competing ACTIVE, and post RELEASED afterward. The unit tests above open the
-  app briefly in the background, so run them in the slot the project coordinator
-  gives, one run at a time. No test should write to a real SD card.
+  `Homebrew Assistant.xctestplan`) when a change can affect what the user sees or
+  does: views, windows, menus, settings, navigation, accessibility, keyboard
+  control, appearance, or app launch, including a build-setting or toolchain
+  change that could affect startup. The one existing UI test only launches the
+  app and checks Quit and Next, so when the change touches another interaction,
+  also cover that interaction (add or extend a test, or say what was checked by
+  hand). Always run them before a release. Skip them for changes that cannot
+  affect any of this, such as documentation.
+- **Mac time.** The Mac is shared. Every build, test, or run needs a time
+  granted by Claude's cross-project manager and relayed by the project
+  coordinator; don't schedule your own. Say in the request that the unit tests use
+  the app as their test host (`TEST_HOST`), so the app appears on screen while
+  they run. UI tests, anything that opens windows or drives the screen or
+  keyboard, and any timed run also need the Mac hands-off (nobody using it). The
+  assigned operator then follows
+  [fahlman/AgentGuidelines#22](https://github.com/fahlman/AgentGuidelines/issues/22):
+  read the full list and queued jobs, post ACTIVE, re-read the list in a separate
+  step, yield to any earlier or competing ACTIVE, run one at a time, and post
+  RELEASED after every worker has stopped. No test writes to a real SD card.
 
 ## Toolchain and platforms
 
