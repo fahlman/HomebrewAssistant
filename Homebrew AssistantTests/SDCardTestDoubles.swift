@@ -3,9 +3,9 @@
 //  Homebrew Assistant Tests
 //
 //  Purpose: Provides shared SD-card-related test doubles and metadata factories.
-//  Owns: Mutable disk metadata provider, fake Disk Utility opener, and fake
-//  security-scoped access session/factory implementations, and common SD card
-//  metadata fixtures.
+//  Owns: Mutable disk metadata provider, fake Disk Utility opener, recording
+//  security-scoped access session and factory, and common SD card metadata
+//  fixtures.
 //  Does not own: Production disk metadata lookup, AppKit launching, scoped
 //  access behavior, SD card validation policy, or test assertions.
 //
@@ -33,22 +33,37 @@ final class FakeDiskUtilityOpener: DiskUtilityOpening {
     }
 }
 
-struct FakeSecurityScopedAccessSessionFactory: SecurityScopedAccessSessionFactory {
+final class FakeSecurityScopedAccessSessionFactory: SecurityScopedAccessSessionFactory {
+    var grantsAccess: Bool
+    private(set) var sessions: [FakeSecurityScopedAccessSession] = []
+
+    var activeSessions: [FakeSecurityScopedAccessSession] {
+        sessions.filter { $0.stopCallCount == 0 }
+    }
+
+    init(grantsAccess: Bool = true) {
+        self.grantsAccess = grantsAccess
+    }
+
     func makeSession(for volumeURL: URL) -> (any SecurityScopedAccessSession)? {
-        FakeSecurityScopedAccessSession(volumeURL: volumeURL)
+        guard grantsAccess else { return nil }
+
+        let session = FakeSecurityScopedAccessSession(volumeURL: volumeURL)
+        sessions.append(session)
+        return session
     }
 }
 
 final class FakeSecurityScopedAccessSession: SecurityScopedAccessSession {
     let volumeURL: URL
-    private(set) var didStop = false
+    private(set) var stopCallCount = 0
 
     init(volumeURL: URL) {
         self.volumeURL = volumeURL
     }
 
     func stop() {
-        didStop = true
+        stopCallCount += 1
     }
 }
 
