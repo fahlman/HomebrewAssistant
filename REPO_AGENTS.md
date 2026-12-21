@@ -109,3 +109,18 @@ Settings inspected on 2026-12-15 in `Homebrew Assistant.xcodeproj/project.pbxpro
 The selected local tools are a dated snapshot. Existing project settings describe
 current configuration; they do not override the shared latest-stable policy.
 Handle upgrades as separate tasks.
+
+### Tools and how to recover them
+
+These are the tools this file's commands need, where each one was on this Mac on
+2026-12-21, and how to get it back. Ryan does any recovery step that needs an
+administrator password, a license or terms prompt, his Apple ID, or a GitHub
+sign-in; agents never enter those.
+
+| Tool | Where it is | If it goes missing |
+| --- | --- | --- |
+| Xcode 27.3: `xcodebuild`, `swift`, and `xcrun` and its tools (`xcresulttool`) | `/Applications/Xcode.app`, from the Mac App Store. `xcode-select -p` prints `/Applications/Xcode.app/Contents/Developer`. The commands in `/usr/bin` run that copy. | Ryan reinstalls Xcode from the Mac App Store, opens it once so it installs its components, and selects it with `xcode-select`. Then check that `xcodebuild -version` matches the version above. If the App Store has a newer release, that is an upgrade task of its own. |
+| Git | `/usr/bin/git`, which runs the selected Xcode's Git | It returns with Xcode. |
+| Sparkle and ZIPFoundation | Public GitHub repositories, at the versions in the tracked `Package.resolved`. A build puts its copies in `SourcePackages` inside its own `DerivedData`. | Xcode downloads them again on the next build. If `Package.resolved` is missing or changed, restore it from Git. Never change a pin or switch to a local copy to get around a failed download. |
+| Development signing, for the app that hosts the tests | Automatic signing for the project's team, with an Apple Development certificate in the login keychain | Ryan signs in to his Apple ID in Xcode's Accounts settings, and automatic signing restores the certificate. |
+| GitHub CLI (`gh`), for the shared-Mac list and pull requests | `/opt/local/bin/gh`, installed with MacPorts | Ryan runs `sudo port install gh`, and signs in with `gh auth login` if it asks. |
