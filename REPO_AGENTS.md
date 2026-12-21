@@ -12,7 +12,8 @@ Assistant app in `fahlman/HomebrewAssistant`.
   Recipe authoring belongs in the separate Homebrew Assistant Recipes repository.
 - Read `README.md`, `CONTRIBUTING.md`, and the specifications under
   `Homebrew Assistant/Docs/`: `Specification.md`, `Architecture.md`,
-  `Workflow.md`, and `RecipeTrustModel.md`.
+  `Workflow.md`, and `RecipeTrustModel.md`. Before any release work, also read
+  `RELEASING.md`.
 
 ## Product constraints
 
@@ -129,6 +130,35 @@ here asks for the full suite on every commit.
     RELEASED after every worker has stopped.
   - No test writes to a real SD card.
 
+## Releases
+
+[`RELEASING.md`](RELEASING.md) has the release steps. Nothing has been released, and
+no release may be published until Ryan approves that version and commit. This hold
+binds even though no switch enforces it yet.
+
+**Paths that can publish**, checked on 2026-12-21:
+
+- **A GitHub release or tag.** Anyone with write access can publish one by hand or with
+  `gh`. This repository is public, so the download would be too.
+- **The update feed.** It doesn't exist yet. Add its path here when Ryan decides where
+  it lives.
+- **Automatic jobs:** none. The repository has no GitHub workflows, environments, or
+  release scripts. That check doesn't cover scheduled tasks on any Mac or account.
+
+**The switch:** none works yet, because there is no release job to read one. The plan
+is to use the one Tetris uses: any open issue here with both the `release` and `hold`
+labels stops a release. The publishing script must read it before each write, and stop
+when it can't tell. Building that script is release work and needs Ryan's task. Until
+then, an agent checks by hand before each write:
+
+```sh
+gh issue list --repo fahlman/HomebrewAssistant --state open --label release --label hold
+```
+
+An empty list doesn't approve a release, and a hold written anywhere else still binds.
+A switch can't stop a run that is already past it, so also look for draft releases and
+for queued or running jobs, and check again for new paths before relying on a hold.
+
 ## Toolchain and platforms
 
 Settings inspected on 2026-12-15 in `Homebrew Assistant.xcodeproj/project.pbxproj`.
@@ -146,15 +176,17 @@ Handle upgrades as separate tasks.
 
 ### Tools and how to recover them
 
-These are the tools this file's commands need, where each one was on this Mac on
-2026-12-21, and how to get it back. Ryan does any recovery step that needs an
-administrator password, a license or terms prompt, his Apple ID, or a GitHub
-sign-in; agents never enter those.
+These are the tools that the commands here and in `RELEASING.md` need, where each
+one was on this Mac on 2026-12-21, and how to get it back. Ryan does any recovery
+step that needs an administrator password, a license or terms prompt, his Apple ID,
+or a GitHub sign-in; agents never enter those.
 
 | Tool | Where it is | If it goes missing |
 | --- | --- | --- |
 | Xcode 27.3: `xcodebuild`, `swift`, and `xcrun` and its tools (`xcresulttool`) | `/Applications/Xcode.app`, from the Mac App Store. `xcode-select -p` prints `/Applications/Xcode.app/Contents/Developer`. The commands in `/usr/bin` run that copy. | Ryan reinstalls Xcode from the Mac App Store, opens it once so it installs its components, and selects it with `xcode-select`. Then check that `xcodebuild -version` matches the version above. If the App Store has a newer release, that is an upgrade task of its own. |
 | Git | `/usr/bin/git`, which runs the selected Xcode's Git | It returns with Xcode. |
 | Sparkle and ZIPFoundation | Public GitHub repositories, at the versions in the tracked `Package.resolved`. A build puts its copies in `SourcePackages` inside its own `DerivedData`. | Xcode downloads them again on the next build. If `Package.resolved` is missing or changed, restore it from Git. Never change a pin or switch to a local copy to get around a failed download. |
+| Sparkle's release tools: `generate_keys` and `generate_appcast` | `SourcePackages/artifacts/sparkle/Sparkle/bin` inside a build's own `DerivedData` | They return with Sparkle on the next build, at the pinned version. |
 | Development signing, for the app that hosts the tests | Automatic signing for the project's team, with an Apple Development certificate in the login keychain | Ryan signs in to his Apple ID in Xcode's Accounts settings, and automatic signing restores the certificate. |
+| Release signing and packaging: `notarytool`, `stapler`, `codesign`, `spctl`, `ditto`, `shasum` | The first two come with the selected Xcode and run through `xcrun`. `spctl` is in `/usr/sbin`, and the rest are in `/usr/bin`. | The first two return with Xcode. The others are part of macOS, so Ryan updates or reinstalls macOS. |
 | GitHub CLI (`gh`), for the shared-Mac list and pull requests | `/opt/local/bin/gh`, installed with MacPorts | Ryan runs `sudo port install gh`, and signs in with `gh auth login` if it asks. |
