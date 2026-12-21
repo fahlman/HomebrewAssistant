@@ -111,16 +111,17 @@ here asks for the full suite on every commit.
   [Measurements and shared Macs](https://github.com/fahlman/AgentGuidelines/blob/main/guides/workflows/measurements-and-shared-macs.md).
   - **Light runs** need no time grant. That guide defines them: 15 minutes or less,
     not timed, not using the screen, and not needing Ryan. A Claude session starts
-    one itself, by the guide's steps for a light run.
-  - **Unit tests** use the app as their test host (`TEST_HOST`), so the app appears
-    on screen while they run, but nothing drives or captures the screen. A
-    unit-test run that meets the rest of the definition is a light run. Say in its
-    entry on the list that the app will appear.
-  - **Timed, exclusive, screen, and Ryan-present runs**, and anything unclear, need
-    a time granted by Claude's cross-project manager and relayed by the project
-    coordinator; don't schedule your own. Screen runs include UI tests and, apart
-    from the unit tests, anything that opens windows or drives the screen or
-    keyboard. Screen and timed runs also need the Mac hands-off (nobody using it).
+    one itself, by the guide's steps for a light run. In this project, only checks
+    that don't start the app can qualify, such as `xcodebuild build` and
+    `xcodebuild build-for-testing`.
+  - **Every other run** needs a time granted by Claude's cross-project manager and
+    relayed by the project coordinator; don't schedule your own. That covers timed,
+    exclusive, screen, and Ryan-present runs, and anything unclear.
+  - **All of this project's tests are screen runs.** The unit tests use the app as
+    their test host (`TEST_HOST`), so the app appears on screen while they run. Say
+    so in the request.
+  - Tests, anything else that opens windows or drives the screen or keyboard, and
+    any timed run also need the Mac hands-off (nobody using it).
   - **For every run**, the operator follows
     [fahlman/AgentGuidelines#22](https://github.com/fahlman/AgentGuidelines/issues/22):
     read the full list and queued jobs, post ACTIVE, re-read the list in a separate
