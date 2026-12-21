@@ -107,17 +107,26 @@ here asks for the full suite on every commit.
   also cover that interaction (add or extend a test, or say what was checked by
   hand). Always run them before a release. Skip them for changes that cannot
   affect any of this, such as documentation.
-- **Mac time.** The Mac is shared. Every build, test, or run needs a time
-  granted by Claude's cross-project manager and relayed by the project
-  coordinator; don't schedule your own. Say in the request that the unit tests use
-  the app as their test host (`TEST_HOST`), so the app appears on screen while
-  they run. UI tests, anything that opens windows or drives the screen or
-  keyboard, and any timed run also need the Mac hands-off (nobody using it). The
-  assigned operator then follows
-  [fahlman/AgentGuidelines#22](https://github.com/fahlman/AgentGuidelines/issues/22):
-  read the full list and queued jobs, post ACTIVE, re-read the list in a separate
-  step, yield to any earlier or competing ACTIVE, run one at a time, and post
-  RELEASED after every worker has stopped. No test writes to a real SD card.
+- **Mac time.** The Mac is shared, so follow
+  [Measurements and shared Macs](https://github.com/fahlman/AgentGuidelines/blob/main/guides/workflows/measurements-and-shared-macs.md).
+  - **Light runs** need no time grant. That guide defines them: 15 minutes or less,
+    not timed, not using the screen, and not needing Ryan. A Claude session starts
+    one itself, by the guide's steps for a light run.
+  - **Unit tests** use the app as their test host (`TEST_HOST`), so the app appears
+    on screen while they run, but nothing drives or captures the screen. A
+    unit-test run that meets the rest of the definition is a light run. Say in its
+    entry on the list that the app will appear.
+  - **Timed, exclusive, screen, and Ryan-present runs**, and anything unclear, need
+    a time granted by Claude's cross-project manager and relayed by the project
+    coordinator; don't schedule your own. Screen runs include UI tests and, apart
+    from the unit tests, anything that opens windows or drives the screen or
+    keyboard. Screen and timed runs also need the Mac hands-off (nobody using it).
+  - **For every run**, the operator follows
+    [fahlman/AgentGuidelines#22](https://github.com/fahlman/AgentGuidelines/issues/22):
+    read the full list and queued jobs, post ACTIVE, re-read the list in a separate
+    step, yield to any earlier or competing ACTIVE, run one at a time, and post
+    RELEASED after every worker has stopped.
+  - No test writes to a real SD card.
 
 ## Toolchain and platforms
 
