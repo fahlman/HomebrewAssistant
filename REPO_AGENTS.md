@@ -3,7 +3,7 @@
 Read the shared `AGENTS.md` first. These instructions apply to the Homebrew
 Assistant app in `fahlman/HomebrewAssistant`.
 
-## Purpose and ownership
+## Purpose
 
 - This SwiftUI macOS app prepares a user-selected SD card for Wii homebrew.
   App-owned workflow controllers coordinate selection, validation, preparation,
@@ -12,42 +12,28 @@ Assistant app in `fahlman/HomebrewAssistant`.
   Recipe authoring belongs in the separate Homebrew Assistant Recipes repository.
 - Read `README.md`, `CONTRIBUTING.md`, and the specifications under
   `Homebrew Assistant/Docs/`: `Specification.md`, `Architecture.md`,
-  `Workflow.md`, and `RecipeTrustModel.md`. Before any release work, also read
-  `RELEASING.md`.
+  `Workflow.md`, and `RecipeTrustModel.md`.
 
-## Product constraints
+## Toolchain
 
-- Restrict writes to the validated SD volume chosen by the user, using scoped
-  access. Disk Arbitration metadata must identify the supported Secure Digital
-  device; uncertain device identity, paths, or trust must fail closed.
-- Do not format, erase, repartition, repair, or write to internal disks. Saving
-  requires the user's explicit action; ejecting remains a user action.
-- Do not add arbitrary recipe scripting, local untrusted recipe import, a Full
-  Disk Access gate, or inspection of private TCC databases. `README.md`,
-  `SECURITY.md`, and the scoped-access section of `CONTRIBUTING.md` describe this
-  model.
-- Route preparation through the existing preparation service and workflow
-  owners. Keep session-only selection, scoped access, downloads, and preparation
-  state within the current session, as described in `CONTRIBUTING.md`.
-- Preserve checksum verification, catalog trust, and archive/path containment.
-  Wilbrand and HackMii preparation have app-owned workflows and focused tests.
+Settings inspected on 2026-12-15 in `Homebrew Assistant.xcodeproj/project.pbxproj`.
 
-## Project and verification
+- Selected local tools: Xcode 27.3 (`27C47`), Apple Swift 6.4.4
+  (`swiftlang-6.4.4.3.6`). These exact versions are not pinned by the project.
+- Swift language mode: 6.0 (`SWIFT_VERSION`) for all Swift targets.
+- SDK: `SDKROOT = macosx`, with no SDK version pin; the selected macOS SDK is 27.3.
+- Deployment targets: macOS 27.3 for the app and both test targets (raised from
+  27.0 on 2026-12-15).
+
+The selected local tools are a dated snapshot. Existing project settings describe
+current configuration; they do not override the shared latest-stable policy.
+Handle upgrades as separate tasks.
+
+## Commands
 
 - Use `Homebrew Assistant.xcodeproj`, its shared `Homebrew Assistant` scheme,
   and `Homebrew Assistant.xctestplan`. Test targets are
   `Homebrew AssistantTests` and `Homebrew AssistantUITests`.
-- Choose relevant existing workflow, disk validation, preparation, and
-  localization tests. Use injected disk metadata and services for verification;
-  do not make a real SD-card write part of an ordinary automated test.
-
-### Choosing checks
-
-Match the checks to the change, as
-[shared §4](https://github.com/fahlman/AgentGuidelines/blob/main/guides/AGENTS.md#4-checking-your-work)
-says. No check is required on every commit just because it exists, and nothing
-here asks for the full suite on every commit.
-
 - **Protect the app's saved files until
   [#96](https://github.com/fahlman/HomebrewAssistant/issues/96) is fixed.** Two
   tests in `HomebrewDashboardControllerTests` replace the Wilbrand ZIP saved in
@@ -70,9 +56,7 @@ here asks for the full suite on every commit.
 
   Report the confirmed selection and the skipped suite with the result. The change
   that fixes #96 removes this rule and the skip in the command below.
-- **Fast check.** For a change that cannot affect app behavior or what the user
-  sees or does (build settings, toolchain, project metadata), run one clean build
-  plus the unit tests only, once the selection is confirmed as above:
+- **Unit tests,** once the selection is confirmed as above:
 
   ```sh
   xcodebuild clean test -project "Homebrew Assistant.xcodeproj" \
@@ -82,9 +66,29 @@ here asks for the full suite on every commit.
     -derivedDataPath DerivedData
   ```
 
-  Keep `DerivedData` inside the task's own worktree. A change that only edits
-  documentation needs `git diff --check <base> <head>` on the committed change
-  and a read-through, not a build.
+  Keep `DerivedData` inside the task's own worktree.
+- **UI tests:** no exact command is recorded yet. The next run that needs one
+  records it here, with its confirmed selection.
+- **Launch:** no script or launch check exists.
+- **Release:** the steps are in [`Docs/Releasing.md`](Docs/Releasing.md). Read it
+  before any release work.
+
+## Checks
+
+- Choose relevant existing workflow, disk validation, preparation, and
+  localization tests. Use injected disk metadata and services for verification;
+  do not make a real SD-card write part of an ordinary automated test.
+
+Match the checks to the change, as
+[shared §4](https://github.com/fahlman/AgentGuidelines/blob/main/guides/AGENTS.md#4-checking-your-work)
+says. No check is required on every commit just because it exists, and nothing
+here asks for the full suite on every commit.
+
+- **Fast check.** For a change that cannot affect app behavior or what the user
+  sees or does (build settings, toolchain, project metadata), run one clean build
+  plus the unit tests only, with the unit-test command [above](#commands). A change
+  that only edits documentation needs `git diff --check <base> <head>` on the
+  committed change and a read-through, not a build.
 - **Reusing a result.** A passing result covers a later run only for the same
   commit, settings, toolchain, and resolved dependencies. The project's tracked
   `Package.resolved` pins Sparkle and ZIPFoundation, so a commit fixes their
@@ -129,10 +133,37 @@ here asks for the full suite on every commit.
     step, yield to any earlier or competing ACTIVE, run one at a time, and post
     RELEASED after every worker has stopped.
   - No test writes to a real SD card.
+- **GitHub runs no checks.** The repository has no workflows.
+
+## Modules
+
+- The project has one app target and two test targets. `Homebrew Assistant/` holds
+  the app's layers: `App`, `Core`, `Models`, `Services`, `Views`, and `Resources`.
+- `Homebrew Assistant/Docs/Architecture.md` says what each layer is responsible for
+  and which may depend on which.
+- Packages: Sparkle, for updates, which is linked but not used by any code yet, and
+  ZIPFoundation, for ZIP files.
+
+## Tools
+
+These are the tools that the commands here and in `Docs/Releasing.md` need, where each
+one was on this Mac on 2026-12-21, and how to get it back. Ryan does any recovery
+step that needs an administrator password, a license or terms prompt, his Apple ID,
+or a GitHub sign-in; agents never enter those.
+
+| Tool | Where it is | If it goes missing |
+| --- | --- | --- |
+| Xcode 27.3: `xcodebuild`, `swift`, and `xcrun` and its tools (`xcresulttool`) | `/Applications/Xcode.app`, from the Mac App Store. `xcode-select -p` prints `/Applications/Xcode.app/Contents/Developer`. The commands in `/usr/bin` run that copy. | Ryan reinstalls Xcode from the Mac App Store, opens it once so it installs its components, and selects it with `xcode-select`. Then check that `xcodebuild -version` matches the version above. If the App Store has a newer release, that is an upgrade task of its own. |
+| Git | `/usr/bin/git`, which runs the selected Xcode's Git | It returns with Xcode. |
+| Sparkle and ZIPFoundation | Public GitHub repositories, at the versions in the tracked `Package.resolved`. A build puts its copies in `SourcePackages` inside its own `DerivedData`. | Xcode downloads them again on the next build. If `Package.resolved` is missing or changed, restore it from Git. Never change a pin or switch to a local copy to get around a failed download. |
+| Sparkle's release tools: `generate_keys` and `generate_appcast` | `SourcePackages/artifacts/sparkle/Sparkle/bin` inside a build's own `DerivedData` | They return with Sparkle on the next build, at the pinned version. |
+| Development signing, for the app that hosts the tests | Automatic signing for the project's team, with an Apple Development certificate in the login keychain | Ryan signs in to his Apple ID in Xcode's Accounts settings, and automatic signing restores the certificate. |
+| Release signing and packaging: `notarytool`, `stapler`, `codesign`, `spctl`, `ditto`, `shasum` | The first two come with the selected Xcode and run through `xcrun`. `spctl` is in `/usr/sbin`, and the rest are in `/usr/bin`. | The first two return with Xcode. The others are part of macOS, so Ryan updates or reinstalls macOS. |
+| GitHub CLI (`gh`), for the shared-Mac list and pull requests | `/opt/local/bin/gh`, installed with MacPorts | Ryan runs `sudo port install gh`, and signs in with `gh auth login` if it asks. |
 
 ## Releases
 
-[`RELEASING.md`](RELEASING.md) has the release steps. Nothing has been released, and
+[`Docs/Releasing.md`](Docs/Releasing.md) has the release steps. Nothing has been released, and
 no release may be published until Ryan approves that version and commit. This hold
 binds even though no switch enforces it yet.
 
@@ -159,34 +190,19 @@ An empty list doesn't approve a release, and a hold written anywhere else still 
 A switch can't stop a run that is already past it, so also look for draft releases and
 for queued or running jobs, and check again for new paths before relying on a hold.
 
-## Toolchain and platforms
+## Project rules
 
-Settings inspected on 2026-12-15 in `Homebrew Assistant.xcodeproj/project.pbxproj`.
-
-- Selected local tools: Xcode 27.3 (`27C47`), Apple Swift 6.4.4
-  (`swiftlang-6.4.4.3.6`). These exact versions are not pinned by the project.
-- Swift language mode: 6.0 (`SWIFT_VERSION`) for all Swift targets.
-- SDK: `SDKROOT = macosx`, with no SDK version pin; the selected macOS SDK is 27.3.
-- Deployment targets: macOS 27.3 for the app and both test targets (raised from
-  27.0 on 2026-12-15).
-
-The selected local tools are a dated snapshot. Existing project settings describe
-current configuration; they do not override the shared latest-stable policy.
-Handle upgrades as separate tasks.
-
-### Tools and how to recover them
-
-These are the tools that the commands here and in `RELEASING.md` need, where each
-one was on this Mac on 2026-12-21, and how to get it back. Ryan does any recovery
-step that needs an administrator password, a license or terms prompt, his Apple ID,
-or a GitHub sign-in; agents never enter those.
-
-| Tool | Where it is | If it goes missing |
-| --- | --- | --- |
-| Xcode 27.3: `xcodebuild`, `swift`, and `xcrun` and its tools (`xcresulttool`) | `/Applications/Xcode.app`, from the Mac App Store. `xcode-select -p` prints `/Applications/Xcode.app/Contents/Developer`. The commands in `/usr/bin` run that copy. | Ryan reinstalls Xcode from the Mac App Store, opens it once so it installs its components, and selects it with `xcode-select`. Then check that `xcodebuild -version` matches the version above. If the App Store has a newer release, that is an upgrade task of its own. |
-| Git | `/usr/bin/git`, which runs the selected Xcode's Git | It returns with Xcode. |
-| Sparkle and ZIPFoundation | Public GitHub repositories, at the versions in the tracked `Package.resolved`. A build puts its copies in `SourcePackages` inside its own `DerivedData`. | Xcode downloads them again on the next build. If `Package.resolved` is missing or changed, restore it from Git. Never change a pin or switch to a local copy to get around a failed download. |
-| Sparkle's release tools: `generate_keys` and `generate_appcast` | `SourcePackages/artifacts/sparkle/Sparkle/bin` inside a build's own `DerivedData` | They return with Sparkle on the next build, at the pinned version. |
-| Development signing, for the app that hosts the tests | Automatic signing for the project's team, with an Apple Development certificate in the login keychain | Ryan signs in to his Apple ID in Xcode's Accounts settings, and automatic signing restores the certificate. |
-| Release signing and packaging: `notarytool`, `stapler`, `codesign`, `spctl`, `ditto`, `shasum` | The first two come with the selected Xcode and run through `xcrun`. `spctl` is in `/usr/sbin`, and the rest are in `/usr/bin`. | The first two return with Xcode. The others are part of macOS, so Ryan updates or reinstalls macOS. |
-| GitHub CLI (`gh`), for the shared-Mac list and pull requests | `/opt/local/bin/gh`, installed with MacPorts | Ryan runs `sudo port install gh`, and signs in with `gh auth login` if it asks. |
+- Restrict writes to the validated SD volume chosen by the user, using scoped
+  access. Disk Arbitration metadata must identify the supported Secure Digital
+  device; uncertain device identity, paths, or trust must fail closed.
+- Do not format, erase, repartition, repair, or write to internal disks. Saving
+  requires the user's explicit action; ejecting remains a user action.
+- Do not add arbitrary recipe scripting, local untrusted recipe import, a Full
+  Disk Access gate, or inspection of private TCC databases. `README.md`,
+  `SECURITY.md`, and the scoped-access section of `CONTRIBUTING.md` describe this
+  model.
+- Route preparation through the existing preparation service and workflow
+  owners. Keep session-only selection, scoped access, downloads, and preparation
+  state within the current session, as described in `CONTRIBUTING.md`.
+- Preserve checksum verification, catalog trust, and archive/path containment.
+  Wilbrand and HackMii preparation have app-owned workflows and focused tests.

@@ -6,7 +6,7 @@ approves no release. The plan and its open work are in
 [#88](https://github.com/fahlman/HomebrewAssistant/issues/88).
 
 `REPO_AGENTS.md` owns the checks, the Mac time rule, the tools, and the
-[release paths and hold switch](REPO_AGENTS.md#releases). The shared
+[release paths and hold switch](../REPO_AGENTS.md#releases). The shared
 [release rules](https://github.com/fahlman/AgentGuidelines/blob/main/guides/workflows/dependencies-and-releases.md)
 apply too.
 
