@@ -59,11 +59,11 @@ Avoid:
 
 - Views that scan disks, download files, parse recipes, or write to storage
 - Services that mix unrelated responsibilities
-- `WorkflowCoordinator` performing service work directly instead of coordinating it
-- Views or `WorkflowCoordinator` manually sequencing download, checksum, extraction, and staging instead of delegating preparation to `ItemPreparationService`
-- Internal workflow views bypassing `ItemPreparationService` to call low-level download, checksum, archive extraction, or staging services directly
-- `DownloadService` owning source trust, checksum policy, extraction policy, or workflow decisions
-- `SourcePolicy` guessing official upstream sources at runtime
+- Coordinators or controllers performing service work directly instead of coordinating it
+- Views, coordinators, or controllers sequencing download, checksum, extraction, and staging themselves instead of handing preparation to the app's preparation service
+- Setup workflow views bypassing the preparation service to call low-level download, checksum, archive extraction, or staging services directly
+- The download service owning source trust, checksum policy, extraction policy, or workflow decisions
+- Any code guessing official upstream sources at runtime
 - Shell commands or command-line fallbacks unless a future implementation review explicitly proves that a required task cannot be done safely with native APIs
 
 ## UI Guidelines
@@ -73,7 +73,7 @@ Homebrew Assistant should feel like a native macOS utility: calm, clear, opinion
 UI contributions should:
 
 - Use SwiftUI-first native macOS patterns.
-- Use the generated sidebar/detail workflow layout defined in `Docs/Workflow.md`.
+- Use the workflow layout defined in `Docs/Workflow.md`.
 - Keep non-passive or risky actions from becoming default buttons.
 - Communicate state with text, SF Symbols, layout, and accessibility labels, not color alone.
 - Use asset-catalog colors and icons.
@@ -121,11 +121,11 @@ Prioritize tests for:
 - Disk classification using injected or fixture metadata
 - Scoped-access lifecycle behavior
 - Workflow availability and navigation
-- SourcePolicy trust decisions
+- Source trust decisions
 - Signed recipe index verification behavior
-- RecipeCatalogLoader unavailable, invalid, and empty catalog behavior
-- ItemPreparationService preparation sequencing and failure mapping
-- RecipeLoader validation and rejection behavior
+- Unavailable, invalid, and empty public recipe catalogs, once the app loads them
+- Preparation order, and how its failures are reported
+- Recipe validation and rejection, once the app loads public recipes
 - Checksum verification
 - Archive extraction safety, including Zip Slip prevention and destination containment
 - Staging cleanup boundaries
@@ -167,6 +167,6 @@ Refine workflow step state model
 
 ## Reporting Security Concerns
 
-If you notice a possible security issue, unsafe trust path, disk-safety problem, recipe-tampering path, scoped-access problem, archive traversal issue, or privacy concern, raise it clearly before implementation proceeds.
+If you notice a possible security issue, unsafe trust path, disk-safety problem, recipe-tampering path, scoped-access problem, archive traversal issue, or privacy concern, raise it clearly before implementation proceeds. Report a vulnerability in the app privately, as [`SECURITY.md`](SECURITY.md#reporting-a-vulnerability) says, not in a public issue or pull request.
 
 Security concerns are not bikeshedding. They are part of the product design.

@@ -2,7 +2,7 @@
 
 Homebrew Assistant is a safety-focused macOS utility that prepares removable SD cards for selected Wii homebrew workflows. Security issues may involve recipe trust, payload source validation, removable-storage safety, scoped filesystem access, staging, archive extraction, checksum/signature verification, signed recipe-index behavior, diagnostics, or final SD card writes.
 
-This document describes public security posture and vulnerability reporting. Detailed recipe, payload, signed-index, archive-safety, internal workflow, source-policy, and key-handling rules live in `Docs/RecipeTrustModel.md`.
+This document describes public security posture and vulnerability reporting. Detailed recipe, payload, signed-index, archive-safety, internal workflow, source-policy, and key-handling rules live in [`RecipeTrustModel.md`](Homebrew%20Assistant/Docs/RecipeTrustModel.md).
 
 ## Supported Versions
 
@@ -14,7 +14,7 @@ After public releases begin, supported versions will be documented here.
 
 Please do not disclose security vulnerabilities publicly before they have been reviewed.
 
-Report suspected vulnerabilities by opening a private security advisory if GitHub Security Advisories are enabled for this repository. If advisories are not enabled, contact the project maintainer privately through the communication channel listed in the repository profile or project documentation.
+Report a suspected vulnerability privately with GitHub's [vulnerability report form](https://github.com/fahlman/HomebrewAssistant/security/advisories/new). You need a GitHub account. Please don't open a public issue for it.
 
 When reporting, include as much detail as practical:
 
@@ -70,7 +70,7 @@ Homebrew Assistant must never:
 - Modify internal disks.
 - Execute arbitrary recipe scripts.
 - Trust user-selected local recipes, drag-and-drop recipes, manually entered URLs, forks, mirrors, rehosts, or loose cached recipe files.
-      - Allow public recipes to add, replace, override, or modify built-in setup workflows such as Wilbrand or HackMii.
+- Allow public recipes to add, replace, override, or modify built-in setup workflows such as Wilbrand or HackMii.
 - Write recipe or prepared files directly to the SD card during individual preparation steps.
 - Write outside app-controlled staging directories or the user-approved, validated SD card volume.
 - Automatically eject the SD card.
@@ -80,13 +80,13 @@ Homebrew Assistant must never:
 
 Public recipes are declarative Homebrew Assistant Property List files, not executable scripts and not Wii homebrew apps. They describe what should be added to a workflow and where referenced files should be staged on the SD card.
 
-Version 1 loads public recipes through the verified Homebrew Assistant Recipes signed catalog. Public recipe files are trusted only when:
+The app can't load public recipes yet. They are planned for version 1.2 in [`ROADMAP.md`](ROADMAP.md), and will load only through the verified Homebrew Assistant Recipes signed catalog. A public recipe file will be trusted only when:
 
-1. `SignedRecipeIndexVerifier.swift` verifies the signed index.
+1. The app has verified the signed index.
 2. The recipe is listed in the verified index.
 3. The recipe bytes match the SHA-256 checksum in the verified index.
 4. The recipe schema is supported.
-5. `SourcePolicy.swift` approves the recipe source and payload source.
+5. The app's source rules approve the recipe source and the payload source.
 
 Loose cached recipes, bundled public recipe definitions, unsigned indexes, invalid signatures, mismatched checksums, alternate repositories, forks, mirrors, rehosts, manually entered URLs, drag-and-drop recipe files, and user-selected recipe files must be rejected.
 
@@ -94,9 +94,9 @@ Homebrew payload files are Wii homebrew apps and related files that run on a mod
 
 Homebrew Assistant includes built-in setup workflows for selected third-party homebrew, such as Wilbrand and HackMii. The workflows are integrated into the app, but the third-party payload files are not owned by Homebrew Assistant and are not public recipes. When these workflows require third-party payload files, those files should be obtained from their original upstream sources and verified under explicit app-controlled trust rules.
 
-Wilbrand and HackMii are built-in setup workflows for third-party homebrew. They may appear beside public recipes in Choose Items, but Homebrew Assistant Recipes updates must never add, replace, override, or modify these workflows or their trust rules.
+Wilbrand and HackMii are built-in setup workflows for third-party homebrew. They may appear beside public recipes in Choose Homebrew, but Homebrew Assistant Recipes updates must never add, replace, override, or modify these workflows or their trust rules.
 
-Detailed trust rules are defined in `Docs/RecipeTrustModel.md`.
+Detailed trust rules are defined in [`RecipeTrustModel.md`](Homebrew%20Assistant/Docs/RecipeTrustModel.md).
 
 ## Signing Keys
 
@@ -108,7 +108,7 @@ The private signing key must never be:
 - Bundled with Homebrew Assistant
 - Logged
 - Stored in the app repository
-- Stored in `AppConstants.swift`
+- Stored in the app's source code
 - Included in public test fixtures
 
 If a private signing key is suspected to be compromised, public recipe trust must be considered compromised until the app rotates to a new public key and revokes trust in the compromised key.
@@ -124,9 +124,9 @@ The preferred sandbox-compatible SD flow is:
 1. The user selects the intended mounted SD card volume once through a system access flow.
 2. macOS grants scoped access to that selected volume.
 3. `ScopedAccessManager.swift` manages start/stop access for the selected volume during the active workflow session.
-4. `DiskManager.swift` validates that exact selected mounted volume using Disk Arbitration metadata.
+4. The app validates that exact selected mounted volume using Disk Arbitration metadata.
 5. The workflow proceeds only when the selected volume is confirmed as Secure Digital and writable.
-6. `SDWriteService.swift` writes only to that approved volume during Write and Verify Files.
+6. Files are written only to that approved volume, and only after the user chooses to write them.
 
 Sandboxing must not weaken required safety checks. If sandbox constraints interfere with Secure Digital validation, final writes, verification, or eject behavior, the app should redesign the access flow, use appropriate macOS security-scoped access where safe, or defer sandbox adoption rather than requesting broad access casually.
 
@@ -138,7 +138,7 @@ The app should be designed so sandbox adoption remains practical:
 - Avoid arbitrary path input.
 - Avoid shell commands or command-line fallbacks unless a future implementation review explicitly proves that a required task cannot be done safely with native APIs.
 - Route scoped access through `ScopedAccessManager.swift`.
-- Route SD card writes through `SDWriteService.swift`.
+- Route SD card writes through one service.
 - Keep filesystem access centralized and auditable.
 
 ## Disk Safety
@@ -161,7 +161,7 @@ Homebrew Assistant must never perform destructive disk operations. Disk Utility 
 
 Homebrew Assistant downloads and extracts archive files, so archive extraction must treat every archive as potentially hostile until validated.
 
-`ArchiveExtractor.swift` must prevent Zip Slip and related archive traversal attacks. Every extracted file’s final resolved destination must remain inside the intended session staging directory.
+Archive extraction must prevent Zip Slip and related archive traversal attacks. Every extracted file’s final resolved destination must remain inside the intended session staging directory.
 
 Archive extraction must reject entries that include or resolve to:
 
