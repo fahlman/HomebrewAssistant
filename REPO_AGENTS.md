@@ -61,8 +61,11 @@ here asks for the full suite on every commit.
   documentation needs `git diff --check <base> <head>` on the committed change
   and a read-through, not a build.
 - **Reusing a result.** A passing result covers a later run only for the same
-  commit, settings, toolchain, and resolved dependencies. `Package.resolved` is
-  not tracked here, so record the Xcode and Swift versions
+  commit, settings, toolchain, and resolved dependencies. The project's tracked
+  `Package.resolved` pins Sparkle and ZIPFoundation, so a commit fixes their
+  versions. After a run, check with `git status` that the file is unchanged,
+  since Xcode rewrites it when it resolves anything else. Update a pin only in
+  its own change. Record the Xcode and Swift versions
   (`xcodebuild -version`, `swift --version`) and the resolved Sparkle and
   ZIPFoundation versions with every result. Rerun when any of these changes or
   after a failure's fix. A passing full test plan that includes
