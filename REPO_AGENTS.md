@@ -47,9 +47,31 @@ Match the checks to the change, as
 says. No check is required on every commit just because it exists, and nothing
 here asks for the full suite on every commit.
 
+- **Protect the app's saved files until
+  [#96](https://github.com/fahlman/HomebrewAssistant/issues/96) is fixed.** Two
+  tests in `HomebrewDashboardControllerTests` replace the Wilbrand ZIP saved in
+  the app, and its extracted files, on the Mac that runs them. Before any run that
+  includes the unit tests, the full suite too:
+  1. **Skip the whole suite** with
+     `-skip-testing:"Homebrew AssistantTests/HomebrewDashboardControllerTests"`.
+     Don't add `-only-testing:"Homebrew AssistantTests"`, because Xcode gives it
+     precedence over the skip. Naming other suites with `-only-testing` is fine.
+  2. **Confirm the selection** before a command's first use, and again after its
+     test options, the test suites, the test plan, or the toolchain change. Add
+     `-enumerate-tests -test-enumeration-style flat` to the exact command, and
+     Xcode lists the tests without running them. It still builds, so it needs Mac
+     time like any other run. The intended tests must be listed, the whole skipped
+     suite must be absent, and the UI tests must be there only if the run is meant
+     to include them.
+  3. **Stop, run nothing, and escalate to the project coordinator** if the
+     selection can't be confirmed or the work needs the skipped suite. Approval
+     alone doesn't make that suite safe to run.
+
+  Report the confirmed selection and the skipped suite with the result. The change
+  that fixes #96 removes this rule and the skip in the command below.
 - **Fast check.** For a change that cannot affect app behavior or what the user
   sees or does (build settings, toolchain, project metadata), run one clean build
-  plus the unit tests only:
+  plus the unit tests only, once the selection is confirmed as above:
 
   ```sh
   xcodebuild clean test -project "Homebrew Assistant.xcodeproj" \
@@ -62,17 +84,6 @@ here asks for the full suite on every commit.
   Keep `DerivedData` inside the task's own worktree. A change that only edits
   documentation needs `git diff --check <base> <head>` on the committed change
   and a read-through, not a build.
-- **Always skip `HomebrewDashboardControllerTests` until
-  [#96](https://github.com/fahlman/HomebrewAssistant/issues/96) is fixed.** Two of
-  its tests replace the Wilbrand file saved in the app on the Mac that runs them.
-  - Any run that includes the unit tests, the full suite too, adds
-    `-skip-testing:"Homebrew AssistantTests/HomebrewDashboardControllerTests"`.
-  - Don't add `-only-testing:"Homebrew AssistantTests"` to that run. Xcode gives
-    `-only-testing` precedence over `-skip-testing`. Naming other suites with
-    `-only-testing` is fine.
-  - Name the skipped suite when reporting the result. If a change needs that
-    suite, ask the project coordinator before running it.
-  - The change that fixes #96 removes this rule and the skip in the command above.
 - **Reusing a result.** A passing result covers a later run only for the same
   commit, settings, toolchain, and resolved dependencies. The project's tracked
   `Package.resolved` pins Sparkle and ZIPFoundation, so a commit fixes their
