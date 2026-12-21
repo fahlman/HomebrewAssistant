@@ -221,7 +221,6 @@ The signed index protects the public recipe catalog.
 - Approved recipe IDs
 - Recipe paths
 - Expected SHA-256 checksums
-- Recipe versions
 - Supported schema versions
 - Source metadata
 - Revocation or deprecation metadata when needed
