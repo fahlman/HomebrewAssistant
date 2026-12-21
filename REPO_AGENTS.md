@@ -54,12 +54,25 @@ here asks for the full suite on every commit.
   ```sh
   xcodebuild clean test -project "Homebrew Assistant.xcodeproj" \
     -scheme "Homebrew Assistant" -destination 'platform=macOS' \
-    -only-testing:"Homebrew AssistantTests" -derivedDataPath DerivedData
+    -skip-testing:"Homebrew AssistantUITests" \
+    -skip-testing:"Homebrew AssistantTests/HomebrewDashboardControllerTests" \
+    -derivedDataPath DerivedData
   ```
 
   Keep `DerivedData` inside the task's own worktree. A change that only edits
   documentation needs `git diff --check <base> <head>` on the committed change
   and a read-through, not a build.
+- **Always skip `HomebrewDashboardControllerTests` until
+  [#96](https://github.com/fahlman/HomebrewAssistant/issues/96) is fixed.** Two of
+  its tests replace the Wilbrand file saved in the app on the Mac that runs them.
+  - Any run that includes the unit tests, the full suite too, adds
+    `-skip-testing:"Homebrew AssistantTests/HomebrewDashboardControllerTests"`.
+  - Don't add `-only-testing:"Homebrew AssistantTests"` to that run. Xcode gives
+    `-only-testing` precedence over `-skip-testing`. Naming other suites with
+    `-only-testing` is fine.
+  - Name the skipped suite when reporting the result. If a change needs that
+    suite, ask the project coordinator before running it.
+  - The change that fixes #96 removes this rule and the skip in the command above.
 - **Reusing a result.** A passing result covers a later run only for the same
   commit, settings, toolchain, and resolved dependencies. The project's tracked
   `Package.resolved` pins Sparkle and ZIPFoundation, so a commit fixes their
