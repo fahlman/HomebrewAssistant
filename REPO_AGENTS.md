@@ -22,9 +22,9 @@ Assistant app in `fahlman/HomebrewAssistant`.
 - Do not format, erase, repartition, repair, or write to internal disks. Saving
   requires the user's explicit action; ejecting remains a user action.
 - Do not add arbitrary recipe scripting, local untrusted recipe import, a Full
-  Disk Access gate, or inspection of private TCC databases. The current README
-  and the later scoped-access section of `CONTRIBUTING.md` describe this model;
-  the earlier duplicated Full Disk Access guidance in that file is obsolete.
+  Disk Access gate, or inspection of private TCC databases. `README.md`,
+  `SECURITY.md`, and the scoped-access section of `CONTRIBUTING.md` describe this
+  model.
 - Route preparation through the existing preparation service and workflow
   owners. Keep session-only selection, scoped access, downloads, and preparation
   state within the current session, as described in `CONTRIBUTING.md`.

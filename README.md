@@ -42,13 +42,12 @@ There is no Full Disk Access gate in the preferred workflow. The app uses sandbo
 
 ## Documentation
 
-Project documentation lives in `Docs/`:
+Project documentation lives in `Homebrew Assistant/Docs/`:
 
-- `Docs/Specification.md` — product goals, non-goals, major design decisions, and documentation sources of truth
-- `Docs/Structure.md` — planned folder and file layout
-- `Docs/Architecture.md` — file responsibilities, dependency direction, and responsibility boundaries
-- `Docs/Workflow.md` — generated workflow behavior, step behavior, button behavior, retry behavior, and session state
-- `Docs/RecipeTrustModel.md` — recipe, payload, signed-index, archive-safety, internal workflow, source-policy, and key-handling rules
+- [`Docs/Specification.md`](Homebrew%20Assistant/Docs/Specification.md) — product goals, non-goals, major design decisions, and documentation sources of truth
+- [`Docs/Architecture.md`](Homebrew%20Assistant/Docs/Architecture.md) — file responsibilities, dependency direction, and responsibility boundaries
+- [`Docs/Workflow.md`](Homebrew%20Assistant/Docs/Workflow.md) — generated workflow behavior, step behavior, button behavior, retry behavior, and session state
+- [`Docs/RecipeTrustModel.md`](Homebrew%20Assistant/Docs/RecipeTrustModel.md) — recipe, payload, signed-index, archive-safety, internal workflow, source-policy, and key-handling rules
 
 Public security posture and vulnerability reporting are documented in `SECURITY.md`.
 
