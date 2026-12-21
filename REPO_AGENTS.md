@@ -156,39 +156,58 @@ or a GitHub sign-in; agents never enter those.
 | Xcode 27.3: `xcodebuild`, `swift`, and `xcrun` and its tools (`xcresulttool`) | `/Applications/Xcode.app`, from the Mac App Store. `xcode-select -p` prints `/Applications/Xcode.app/Contents/Developer`. The commands in `/usr/bin` run that copy. | Ryan reinstalls Xcode from the Mac App Store, opens it once so it installs its components, and selects it with `xcode-select`. Then check that `xcodebuild -version` matches the version above. If the App Store has a newer release, that is an upgrade task of its own. |
 | Git | `/usr/bin/git`, which runs the selected Xcode's Git | It returns with Xcode. |
 | Sparkle and ZIPFoundation | Public GitHub repositories, at the versions in the tracked `Package.resolved`. A build puts its copies in `SourcePackages` inside its own `DerivedData`. | Xcode downloads them again on the next build. If `Package.resolved` is missing or changed, restore it from Git. Never change a pin or switch to a local copy to get around a failed download. |
-| Sparkle's release tools: `generate_keys` and `generate_appcast` | `SourcePackages/artifacts/sparkle/Sparkle/bin` inside a build's own `DerivedData` | They return with Sparkle on the next build, at the pinned version. |
+| Sparkle's release tools: `generate_keys`, `generate_appcast`, and `sign_update` | `SourcePackages/artifacts/sparkle/Sparkle/bin` inside a build's own `DerivedData` | They return with Sparkle on the next build, at the pinned version. |
 | Development signing, for the app that hosts the tests | Automatic signing for the project's team, with an Apple Development certificate in the login keychain | Ryan signs in to his Apple ID in Xcode's Accounts settings, and automatic signing restores the certificate. |
-| Release signing and packaging: `notarytool`, `stapler`, `codesign`, `spctl`, `ditto`, `shasum` | The first two come with the selected Xcode and run through `xcrun`. `spctl` is in `/usr/sbin`, and the rest are in `/usr/bin`. | The first two return with Xcode. The others are part of macOS, so Ryan updates or reinstalls macOS. |
+| Release signing and packaging: `notarytool`, `stapler`, `codesign`, `spctl`, `ditto`, `shasum`, `plutil`, `xmllint` | The first two come with the selected Xcode and run through `xcrun`. `spctl` is in `/usr/sbin`, and the rest are in `/usr/bin`. | The first two return with Xcode. The others are part of macOS, so Ryan updates or reinstalls macOS. |
 | GitHub CLI (`gh`), for the shared-Mac list and pull requests | `/opt/local/bin/gh`, installed with MacPorts | Ryan runs `sudo port install gh`, and signs in with `gh auth login` if it asks. |
 
 ## Releases
 
-[`Docs/Releasing.md`](Docs/Releasing.md) has the release steps. Nothing has been released, and
-no release may be published until Ryan approves that version and commit. This hold
-binds even though no switch enforces it yet.
+[`Docs/Releasing.md`](Docs/Releasing.md) has the release steps.
 
-**Paths that can publish**, checked on 2026-12-21:
+**Approval:** no release process is approved, and nothing has been released. Ryan
+approves publishing each release, naming its version and commit. This written hold binds
+even though no switch enforces it yet.
 
-- **A GitHub release or tag.** Anyone with write access can publish one by hand or with
-  `gh`. This repository is public, so the download would be too.
-- **The update feed.** It doesn't exist yet. Add its path here when Ryan decides where
-  it lives.
-- **Automatic jobs:** none. The repository has no GitHub workflows, environments, or
-  release scripts. That check doesn't cover scheduled tasks on any Mac or account.
+**Tags:** `v<major>.<minor>.<patch>`, such as `v1.0.0`, which is `v` and the app's
+version. There are no tags yet. The repository's tag ruleset stops any tag from being
+moved or deleted, and sets no naming pattern.
 
-**The switch:** none works yet, because there is no release job to read one. The plan
-is to use the one Tetris uses: any open issue here with both the `release` and `hold`
-labels stops a release. The publishing script must read it before each write, and stop
-when it can't tell. Building that script is release work and needs Ryan's task. Until
-then, an agent checks by hand before each write:
+**Paths that can publish:**
 
-```sh
-gh issue list --repo fahlman/HomebrewAssistant --state open --label release --label hold
-```
+| Path | Switch |
+| --- | --- |
+| A GitHub release or tag. Anyone with write access can publish one by hand or with `gh`, and this public repository makes the download public too. | None yet |
+| The update feed, and any page that offers the app. Neither exists yet. Any way of changing them, such as a merge that deploys a website, will be a path. Add each one here when Ryan decides where they live. | None yet |
+| Automatic jobs. None was found in the places inspected below. | None yet |
 
-An empty list doesn't approve a release, and a hold written anywhere else still binds.
-A switch can't stop a run that is already past it, so also look for draft releases and
-for queued or running jobs, and check again for new paths before relying on a hold.
+Inspected on 2026-12-21: this repository's workflows, environments, webhooks, deploy
+keys, and scripts; and, on this Mac, its `launchd` and `cron` jobs, the Claude app's
+scheduled tasks, and Codex's automations folder. Cloud schedules, other Macs, and other
+accounts were **not** inspected.
+
+**The planned switch:** any open issue here with both the `release` and `hold` labels
+stops every path above. To set it, add both labels to an issue that says why and what
+ends the hold. It works only once a publishing script reads it before each write and
+stops when it can't tell. Building that script is release work and needs Ryan's task.
+**Until it exists, nothing is published,** and no check by hand replaces it.
+
+**Before relying on a hold,** without running a release:
+
+1. List the paths again, including schedules outside GitHub and anything that can change
+   the feed or its page.
+2. For each path, check that its switch is set and that whatever publishes there reads
+   it. This lists the open holds. An empty list approves nothing, and a hold written
+   anywhere else still binds:
+
+   ```sh
+   gh issue list --repo fahlman/HomebrewAssistant --state open --label release --label hold
+   ```
+
+3. Look for draft releases, queued or running jobs, and any run already past its check. A
+   switch can't stop those.
+4. If a path can publish on its own, or a run is already past its check, tell Ryan
+   through the project coordinator right away, and don't count on the hold for it.
 
 ## Project rules
 
