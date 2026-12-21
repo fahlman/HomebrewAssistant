@@ -310,6 +310,18 @@ Before loading a cached public recipe, the app must verify that:
 
 Manual local replacement of cached recipe files must fail verification.
 
+Homebrew payloads are not cached between launches. Downloads, imported archives, and extracted files belong to the current session, as `Workflow.md` says under "Session State". A payload is not trusted merely because a file with the right name is already on disk, even within a session.
+
+Before using a downloaded payload, the app must verify that:
+
+- It came from the approved source for that item.
+- Its bytes match the approved SHA-256 checksum. A missing or invalid checksum fails verification.
+- Its contents pass the checks in "Archive Extraction and Zip Slip" before anything is extracted.
+
+An archive the user provides for a built-in workflow, such as Wilbrand, has no approved checksum. It must pass the same archive checks and that workflow's own checks.
+
+Extracted files are used only when the app extracted them in the current session from an archive that passed these checks. If any check fails, the app must discard the files and treat the item as not prepared.
+
 ## Failure Behavior
 
 Recipe trust failures must fail safe.
