@@ -61,8 +61,11 @@ here asks for the full suite on every commit.
   documentation needs `git diff --check <base> <head>` on the committed change
   and a read-through, not a build.
 - **Reusing a result.** A passing result covers a later run only for the same
-  commit, settings, toolchain, and resolved dependencies. `Package.resolved` is
-  not tracked here, so record the Xcode and Swift versions
+  commit, settings, toolchain, and resolved dependencies. The project's tracked
+  `Package.resolved` pins Sparkle and ZIPFoundation, so a commit fixes their
+  versions. After a run, check with `git status` that the file is unchanged,
+  since Xcode rewrites it when it resolves anything else. Update a pin only in
+  its own change. Record the Xcode and Swift versions
   (`xcodebuild -version`, `swift --version`) and the resolved Sparkle and
   ZIPFoundation versions with every result. Rerun when any of these changes or
   after a failure's fix. A passing full test plan that includes
@@ -106,3 +109,18 @@ Settings inspected on 2026-12-15 in `Homebrew Assistant.xcodeproj/project.pbxpro
 The selected local tools are a dated snapshot. Existing project settings describe
 current configuration; they do not override the shared latest-stable policy.
 Handle upgrades as separate tasks.
+
+### Tools and how to recover them
+
+These are the tools this file's commands need, where each one was on this Mac on
+2026-12-21, and how to get it back. Ryan does any recovery step that needs an
+administrator password, a license or terms prompt, his Apple ID, or a GitHub
+sign-in; agents never enter those.
+
+| Tool | Where it is | If it goes missing |
+| --- | --- | --- |
+| Xcode 27.3: `xcodebuild`, `swift`, and `xcrun` and its tools (`xcresulttool`) | `/Applications/Xcode.app`, from the Mac App Store. `xcode-select -p` prints `/Applications/Xcode.app/Contents/Developer`. The commands in `/usr/bin` run that copy. | Ryan reinstalls Xcode from the Mac App Store, opens it once so it installs its components, and selects it with `xcode-select`. Then check that `xcodebuild -version` matches the version above. If the App Store has a newer release, that is an upgrade task of its own. |
+| Git | `/usr/bin/git`, which runs the selected Xcode's Git | It returns with Xcode. |
+| Sparkle and ZIPFoundation | Public GitHub repositories, at the versions in the tracked `Package.resolved`. A build puts its copies in `SourcePackages` inside its own `DerivedData`. | Xcode downloads them again on the next build. If `Package.resolved` is missing or changed, restore it from Git. Never change a pin or switch to a local copy to get around a failed download. |
+| Development signing, for the app that hosts the tests | Automatic signing for the project's team, with an Apple Development certificate in the login keychain | Ryan signs in to his Apple ID in Xcode's Accounts settings, and automatic signing restores the certificate. |
+| GitHub CLI (`gh`), for the shared-Mac list and pull requests | `/opt/local/bin/gh`, installed with MacPorts | Ryan runs `sudo port install gh`, and signs in with `gh auth login` if it asks. |

@@ -16,7 +16,7 @@ import Testing
 @MainActor
 struct ScopedAccessManagerTests {
     @Test func initialStateHasNoSelectedVolumeAndNoActiveAccess() {
-        let manager = ScopedAccessManager(accessSessionFactory: FakeAccessSessionFactory())
+        let manager = ScopedAccessManager(accessSessionFactory: FakeSecurityScopedAccessSessionFactory())
 
         #expect(manager.selectedVolumeURL == nil)
         #expect(manager.isAccessingSelectedVolume == false)
@@ -24,7 +24,7 @@ struct ScopedAccessManagerTests {
 
     @Test func failedAccessLeavesStateCleared() {
         let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
-        let factory = FakeAccessSessionFactory(shouldCreateSession: false)
+        let factory = FakeSecurityScopedAccessSessionFactory(grantsAccess: false)
         let manager = ScopedAccessManager(accessSessionFactory: factory)
 
         let didStartAccess = manager.startAccessing(volumeURL)
@@ -36,7 +36,7 @@ struct ScopedAccessManagerTests {
 
     @Test func successfulAccessStoresSelectedVolumeAndMarksAccessActive() {
         let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
-        let factory = FakeAccessSessionFactory()
+        let factory = FakeSecurityScopedAccessSessionFactory()
         let manager = ScopedAccessManager(accessSessionFactory: factory)
 
         let didStartAccess = manager.startAccessing(volumeURL)
@@ -44,13 +44,13 @@ struct ScopedAccessManagerTests {
         #expect(didStartAccess == true)
         #expect(manager.selectedVolumeURL == volumeURL)
         #expect(manager.isAccessingSelectedVolume == true)
-        #expect(factory.createdSessions.count == 1)
-        #expect(factory.createdSessions.first?.volumeURL == volumeURL)
+        #expect(factory.sessions.count == 1)
+        #expect(factory.sessions.first?.volumeURL == volumeURL)
     }
 
     @Test func resetStopsActiveSessionAndClearsState() {
         let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
-        let factory = FakeAccessSessionFactory()
+        let factory = FakeSecurityScopedAccessSessionFactory()
         let manager = ScopedAccessManager(accessSessionFactory: factory)
 
         _ = manager.startAccessing(volumeURL)
@@ -58,13 +58,13 @@ struct ScopedAccessManagerTests {
 
         #expect(manager.selectedVolumeURL == nil)
         #expect(manager.isAccessingSelectedVolume == false)
-        #expect(factory.createdSessions.first?.stopCallCount == 1)
+        #expect(factory.sessions.first?.stopCallCount == 1)
     }
 
     @Test func startingNewAccessStopsPreviousSessionAndTracksNewVolume() {
         let firstURL = URL(fileURLWithPath: "/Volumes/FirstSD")
         let secondURL = URL(fileURLWithPath: "/Volumes/SecondSD")
-        let factory = FakeAccessSessionFactory()
+        let factory = FakeSecurityScopedAccessSessionFactory()
         let manager = ScopedAccessManager(accessSessionFactory: factory)
 
         _ = manager.startAccessing(firstURL)
@@ -72,38 +72,8 @@ struct ScopedAccessManagerTests {
 
         #expect(manager.selectedVolumeURL == secondURL)
         #expect(manager.isAccessingSelectedVolume == true)
-        #expect(factory.createdSessions.count == 2)
-        #expect(factory.createdSessions[0].stopCallCount == 1)
-        #expect(factory.createdSessions[1].stopCallCount == 0)
-    }
-}
-
-private final class FakeAccessSessionFactory: SecurityScopedAccessSessionFactory {
-    let shouldCreateSession: Bool
-    private(set) var createdSessions: [FakeAccessSession] = []
-
-    init(shouldCreateSession: Bool = true) {
-        self.shouldCreateSession = shouldCreateSession
-    }
-
-    func makeSession(for volumeURL: URL) -> (any SecurityScopedAccessSession)? {
-        guard shouldCreateSession else { return nil }
-
-        let session = FakeAccessSession(volumeURL: volumeURL)
-        createdSessions.append(session)
-        return session
-    }
-}
-
-private final class FakeAccessSession: SecurityScopedAccessSession {
-    let volumeURL: URL
-    private(set) var stopCallCount = 0
-
-    init(volumeURL: URL) {
-        self.volumeURL = volumeURL
-    }
-
-    func stop() {
-        stopCallCount += 1
+        #expect(factory.sessions.count == 2)
+        #expect(factory.sessions[0].stopCallCount == 1)
+        #expect(factory.sessions[1].stopCallCount == 0)
     }
 }
