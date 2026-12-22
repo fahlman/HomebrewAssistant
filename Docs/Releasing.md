@@ -42,7 +42,7 @@ Steps 3 and 5 say what to confirm first.
 |---|---|
 | Writing to the SD card, verifying it, and ejecting it | Not on `main`: [#80](https://github.com/fahlman/HomebrewAssistant/issues/80), [#9](https://github.com/fahlman/HomebrewAssistant/issues/9) |
 | Every unit test can run | One suite must be skipped until [#96](https://github.com/fahlman/HomebrewAssistant/issues/96) is fixed |
-| A decision on App Sandbox for 1.0 | `ROADMAP.md` leaves it out of 1.0, but the project has it on, with read-only access to chosen files |
+| Read and write access to the chosen SD card, inside App Sandbox | The sandbox is on and stays on for 1.0. `main` can only read chosen files, and [#80](https://github.com/fahlman/HomebrewAssistant/issues/80) needs it to write |
 | Updates through Sparkle | The package is linked, but no code uses it |
 | Developer ID signing | The project signs for development only, and has no export options file |
 | Notarization | No saved sign-in is recorded |
@@ -60,7 +60,7 @@ again when doing the work.
   built app's `Info.plist`. The project generates that file, so check that both keys
   reach the built app. Installed copies find and trust updates only through them, so
   neither changes after the first release.
-- If the sandbox stays on: `SUEnableInstallerLauncherService` set to `YES`, and the
+- Because App Sandbox stays on: `SUEnableInstallerLauncherService` set to `YES`, and the
   entitlement `com.apple.security.temporary-exception.mach-lookup.global-name` with
   `$(PRODUCT_BUNDLE_IDENTIFIER)-spks` and `$(PRODUCT_BUNDLE_IDENTIFIER)-spki`.
 - Outgoing network access (`com.apple.security.network.client`), which the app already
@@ -122,8 +122,9 @@ and attempt, such as `1.0.0-1-0123456789ab-1`. It has two folders of its own:
 
 A session is either `new` or `resume`:
 
-- **`new`** starts a candidate. It stops if that candidate already exists, or if this
-  version and build number were ever sent to Apple.
+- **`new`** starts a candidate. It stops if that candidate already exists, or if any
+  issue's records on this Mac show that this version and build number may have gone to
+  Apple.
 - **`resume`** goes on with one. It stops unless the commit, version, build, minimum
   macOS, export options, and packages match the record, and the app is the same one that
   passed step 4.
@@ -203,7 +204,7 @@ test "$(plutil -extract method raw -o - "$export_options")" = developer-id
 
 case "$mode" in
   new)
-    if compgen -G "$records/$version-$build-*/notary-submit*.plist" > /dev/null; then
+    if compgen -G "${records%/*}/issue-*/$version-$build-*/notary-submit*.plist" > /dev/null; then
       fail "this version and build number may already have gone to Apple"
     fi
     mkdir -p "$records" "$PWD/build/release"

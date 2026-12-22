@@ -8,6 +8,7 @@ Scope:
 
 - Sign and notarize the app for Developer ID distribution.
 - Add Sparkle auto-update before the first public release.
+- Keep App Sandbox on, with read and write access only to what the user picks.
 - Grant disk access through the macOS file picker.
 - Validate that the selected drive is a writable SD card.
 - Show no-selection, invalid-drive, and valid-SD-card states clearly.
@@ -18,29 +19,17 @@ Scope:
 - Open the selected SD card in Finder.
 - Eject the selected SD card after writing succeeds.
 - Show clear success and failure recovery messaging.
+- Try the whole path on a real SD card with the sandbox on: validating, staging, writing, verifying, opening in Finder, and ejecting.
 
 Out of scope:
 
-- App Sandbox.
+- Security-scoped bookmarks, unless the app needs to remember the SD card after it quits.
 - Public recipe handling.
 - Public recipe catalog updates.
 
-## 1.1 — App Sandbox
+## 1.1
 
-Goal: Ship the same internal-workflow feature set with App Sandbox enabled.
-
-Scope:
-
-- Enable App Sandbox.
-- Keep user-selected read/write access working for the SD card.
-- Confirm scoped access lifecycle works during validation, staging, writing, verifying, Finder open, and eject flows.
-- Add security-scoped bookmarks only if persistence across launches becomes necessary.
-- Re-test the full 1.0 internal-workflow write path under sandbox rules.
-
-Out of scope:
-
-- Public recipe handling.
-- Public recipe catalog updates.
+Nothing is planned for 1.1 yet. App Sandbox was planned here, but it's part of 1.0 now, because the app has had it on from the start.
 
 ## 1.2 — Public Recipes
 
