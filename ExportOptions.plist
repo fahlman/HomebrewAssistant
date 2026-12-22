@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- How xcodebuild exports a release. Docs/Releasing.md says when that may happen. -->
+<plist version="1.0">
+<dict>
+	<key>method</key>
+	<string>developer-id</string>
+	<!-- Keep the app on this Mac. Uploading it to Apple is a separate step. -->
+	<key>destination</key>
+	<string>export</string>
+	<!-- Use a certificate that is already in the keychain, and fail without one.
+	     Automatic signing could create one, which only Ryan does. -->
+	<key>signingStyle</key>
+	<string>manual</string>
+	<key>signingCertificate</key>
+	<string>Developer ID Application</string>
+</dict>
+</plist>
