@@ -178,7 +178,7 @@ moved or deleted, and sets no naming pattern.
 | Path | Switch |
 | --- | --- |
 | A GitHub release or tag. Anyone with write access can publish one by hand or with `gh`, and this public repository makes the download public too. | None yet |
-| The update feed, and any page that offers the app. Neither exists yet. Any way of changing them, such as a merge that deploys a website, will be a path. Add each one here when Ryan decides where they live. | None yet |
+| The update feed, and any page that offers the app. Neither exists yet. Any way of changing them, such as a merge that deploys a website, will be a path. Ryan chose GitHub for downloads and updates on 2026-12-21, but the feed's exact address isn't chosen. Add each path here once it is. | None yet |
 | Automatic jobs. None was found in the places inspected below. | None yet |
 
 Inspected on 2026-12-21: this repository's workflows, environments, webhooks, deploy

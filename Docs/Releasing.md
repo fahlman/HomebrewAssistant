@@ -20,8 +20,6 @@ apply too.
   password, and answers every Keychain prompt. Agents never see, type, or copy a
   password, private key, or token, and none goes in a command, a log, this repository,
   or GitHub.
-- Decides where the update page and feed live, and who can download the app. This
-  repository is public, so its GitHub releases would be too.
 - Tries the finished app with a real SD card.
 
 **Already approved by Ryan, on December 21, 2026,** for his apps:
@@ -32,6 +30,10 @@ apply too.
 | Outgoing network access for updates in apps that use Sparkle | Any other access |
 | Sparkle's update helper in sandboxed apps, with the exception it needs to work | Any other sandbox exception |
 | One Sparkle signing key per app, made once that app's update feature is ready | Making it earlier, or sharing or replacing a key |
+
+He also decided that day that this app's downloads and updates will be **public, on
+GitHub**. That settles where they go and who can get them. It approves no release, tag,
+or upload, and no change to a repository setting.
 
 Having a certificate, a key, or a saved sign-in on a Mac is not permission to use it.
 Steps 3 and 5 say what to confirm first.
@@ -44,6 +46,7 @@ Steps 3 and 5 say what to confirm first.
 | Every unit test can run | One suite must be skipped until [#96](https://github.com/fahlman/HomebrewAssistant/issues/96) is fixed |
 | Read and write access to the chosen SD card, inside App Sandbox | The sandbox is on and stays on for 1.0. `main` can only read chosen files, and [#80](https://github.com/fahlman/HomebrewAssistant/issues/80) needs it to write |
 | Updates through Sparkle | The package is linked, but no code uses it |
+| The update feed's exact address | Not chosen. It will be on GitHub, and can't change after the first release |
 | Developer ID signing | The project signs for development only, and has no export options file |
 | Notarization | No saved sign-in is recorded |
 | A publishing script that reads the hold switch | None, so nothing can be published by these steps |
@@ -396,7 +399,7 @@ fi
 ```
 
 - `download_prefix` is where this version's ZIP will be, and must end in `/`. The value
-  above fits a GitHub release. Change it if Ryan chooses another place.
+  above is this version's GitHub release.
 - `--maximum-versions 0` keeps every earlier entry. Without it, the tool drops all but
   the newest few.
 - `--maximum-deltas 0` makes no partial updates, so each entry has one file to check.
@@ -424,12 +427,11 @@ publishes exactly that one.
 
 ### 8. Ask Ryan to approve publishing
 
-Give him the version, the commit, the checks, what he tried, the known limits, and who
-will be able to download it. Record his answer in the release issue. Signing and
-notarizing were approved separately, and neither approves this.
+Give him the version, the commit, the checks, what he tried, and the known limits, and
+remind him that anyone will be able to download it. Record his answer in the release
+issue. Signing and notarizing were approved separately, and neither approves this.
 
-Without a yes to that version and commit, stop. If he doesn't want public downloads,
-stop before uploading anything to GitHub, because this repository is public.
+Without a yes to that version and commit, stop, and upload nothing to GitHub.
 
 ### 9. Publish
 
