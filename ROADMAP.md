@@ -20,6 +20,7 @@ Scope:
 - Eject the selected SD card after writing succeeds.
 - Show clear success and failure recovery messaging.
 - Try the whole path on a real SD card with the sandbox on: validating, staging, writing, verifying, opening in Finder, and ejecting.
+- Confirm the app's access to the card: it covers only the chosen card and stays on only once that card passes validation, it lasts as long as a step needs it, and it ends when the work finishes, fails, is canceled or reset, or another card is chosen.
 
 Out of scope:
 
