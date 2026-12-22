@@ -29,15 +29,15 @@ There is no Full Disk Access gate in the preferred workflow. The app uses sandbo
 - No shell commands or command-line fallbacks unless a future implementation review explicitly proves that a required task cannot be done safely with native APIs.
 - No disk formatting, erasing, repartitioning, repairing, or destructive disk operations.
 - Real SD-card detection is based on Disk Arbitration reporting the protocol name `Secure Digital`.
- - Downloads, imports, extraction, validation, saving, and verification are reflected as state on the selected homebrew cards.
- - Files are copied to the selected, validated SD card only after the user explicitly chooses to save selected homebrew.
+- Downloads, imports, extraction, validation, saving, and verification are reflected as state on the selected homebrew cards.
+- Files are copied to the selected, validated SD card only after the user explicitly chooses to save selected homebrew.
 - Public recipes are declarative instructions, not executable scripts.
 - Public recipes are Homebrew Assistant Property List files, not Wii homebrew apps.
 - Homebrew refers to Wii homebrew apps and related files that run on a modified Wii.
 - Homebrew payloads referenced by recipes may be ZIP archives hosted by non-affiliated or third-party upstream sources, often also on GitHub.
-- Public recipes are loaded through the verified Homebrew Assistant Recipes signed catalog.
- - Wilbrand remains a special setup workflow because it requires the user to generate and provide a console-specific exploit file.
- - HackMii is represented as bundled homebrew metadata in the Choose Homebrew dashboard.
+- Public recipes are planned for version 1.2 and will load only through the verified Homebrew Assistant Recipes signed catalog. The app can't load them yet.
+- Wilbrand remains a special setup workflow because it requires the user to generate and provide a console-specific exploit file.
+- HackMii is represented as bundled homebrew metadata in the Choose Homebrew dashboard.
 - Ambiguous disk, scoped-access, recipe, source, archive, signature, or verification state fails safe.
 
 ## Documentation
