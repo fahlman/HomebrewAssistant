@@ -124,6 +124,8 @@ Placeholder views are acceptable only when they are routed to by real code and k
 
 Resources include app-owned assets, localization, and bundled workflow resources when needed.
 
+`Resources/Licenses` holds the license text of each package the app includes. When a package's pinned version changes, copy its license again from that version.
+
 User-facing strings belong in localization resources. Runtime state, business logic, trust policy, and downloaded payloads do not belong in resources.
 
 ### Docs
@@ -135,6 +137,8 @@ Documentation files have separate responsibilities:
 - `Specification.md` describes product behavior, requirements, and expected capabilities.
 - `Workflow.md` describes the intended user workflow and high-level app flow.
 - GitHub Issues track planning, proposals, possible future files, possible renames, and implementation work.
+
+These files are for people working on the project, so they stay out of the built app. Leave a new one out of the app target in Xcode.
 
 ## SD Card Safety Boundary
 
