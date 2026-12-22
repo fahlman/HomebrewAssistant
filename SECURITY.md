@@ -115,11 +115,11 @@ If a private signing key is suspected to be compromised, public recipe trust mus
 
 ## App Sandbox and Scoped Filesystem Access
 
-Homebrew Assistant runs in App Sandbox, which stays on for version 1.0. Besides its own folders, the app can reach only the files and volumes the user picks.
+Homebrew Assistant runs in App Sandbox, which stays on for version 1.0. Of the user's own files, the app requests access only to the files and volumes the user picks.
 
-The app does not need Full Disk Access. The purpose of sandboxing is to limit filesystem access and help prevent accidental or malicious writes outside app-controlled directories and the user-approved, validated SD card volume.
+The app must work without Full Disk Access. The purpose of sandboxing is to limit filesystem access and help prevent accidental or malicious writes outside app-controlled directories and the user-approved, validated SD card volume.
 
-Access to the SD card works like this:
+Version 1.0 must handle SD card access and writing like this:
 
 1. The user selects the intended mounted SD card volume once through a system access flow.
 2. macOS grants scoped access to that selected volume.
