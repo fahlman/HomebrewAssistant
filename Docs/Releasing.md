@@ -47,7 +47,7 @@ Steps 3 and 5 say what to confirm first.
 | Read and write access to the chosen SD card, inside App Sandbox | The sandbox is on and stays on for 1.0. `main` can only read chosen files, and [#80](https://github.com/fahlman/HomebrewAssistant/issues/80) needs it to write |
 | Updates through Sparkle | The package is linked, but no code uses it |
 | The update feed's exact address | Not chosen. It will be on GitHub, and can't change after the first release |
-| Developer ID signing | The project signs for development only, and has no export options file |
+| Developer ID signing | `ExportOptions.plist` says how to export the app. No export has been tried. On December 21, 2026, this Mac's keychain had a Developer ID Application certificate for the project's team |
 | Notarization | No saved sign-in is recorded |
 | A publishing script that reads the hold switch | None, so nothing can be published by these steps |
 
@@ -156,7 +156,7 @@ build=1
 attempt=1
 minimum_macos=27.3
 issue=RELEASE_ISSUE_NUMBER
-export_options=/ABSOLUTE/PATH/ExportOptions.plist
+export_options="$PWD/ExportOptions.plist"
 notary_profile=PROFILE_NAME
 
 tag="v$version"
@@ -256,6 +256,10 @@ xcodebuild -exportArchive \
 
 Xcode's archive and export sign Sparkle's helper tools correctly. Don't re-sign the
 app by hand, and never sign with `--deep`.
+
+`ExportOptions.plist` signs with a Developer ID Application certificate that is already in
+the keychain. If there is none, the export fails. Don't switch it to automatic signing to
+get past that, because Xcode could then create a certificate, and only Ryan does that.
 
 ### 4. Check the built app
 
