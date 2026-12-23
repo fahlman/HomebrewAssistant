@@ -67,8 +67,19 @@ Handle upgrades as separate tasks.
   ```
 
   Keep `DerivedData` inside the task's own worktree.
-- **UI tests:** no exact command is recorded yet. The next run that needs one
-  records it here, with its confirmed selection.
+- **UI tests,** with Ryan at the Mac, because macOS may ask for a password:
+
+  ```sh
+  xcodebuild test -project "Homebrew Assistant.xcodeproj" \
+    -scheme "Homebrew Assistant" -destination 'platform=macOS' \
+    -parallel-testing-enabled NO \
+    -only-testing:"Homebrew AssistantUITests" \
+    -derivedDataPath DerivedData
+  ```
+
+  This selects the UI tests only, so none of the unit tests, and none of the suite
+  from #96, run with it. The app must not be open already, because the test closes
+  a running copy.
 - **Launch:** no script or launch check exists.
 - **Release:** the steps are in [`Docs/Releasing.md`](Docs/Releasing.md). Read it
   before any release work.
@@ -135,7 +146,9 @@ here asks for the full suite on every commit.
 - **GitHub compiles each pull request.** `.github/workflows/build.yml` compiles the
   app and its tests on GitHub's standard `xcode-27` Mac, which is free while this
   repository is public. It runs no test, because that Mac's macOS is older than the app
-  needs, so it doesn't replace any check above. Ryan approved this job on 2026-12-22. A
+  needs, so it doesn't replace any check above. GitHub doesn't always have a free Mac.
+  A build that says "The job was not acquired by Runner" never started, so it says
+  nothing about the change. Ryan approved this job on 2026-12-22. A
   larger runner costs money, and so could this one if the repository became private. A
   toolchain upgrade also changes the Xcode path and build number in that file.
 
