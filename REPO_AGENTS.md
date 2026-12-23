@@ -136,10 +136,9 @@ here asks for the full suite on every commit.
 - **GitHub compiles each pull request.** `.github/workflows/build.yml` compiles the
   app and its tests on GitHub's standard `xcode-27` Mac, which is free while this
   repository is public. It runs no test, because that Mac's macOS is older than the app
-  needs, so it doesn't replace any check above. Ryan approved this one job on
-  2026-12-22. Ask him before adding another, using a larger runner, or making the
-  repository private, because the last two cost money. A toolchain upgrade also changes
-  the Xcode path and build number in that file.
+  needs, so it doesn't replace any check above. Ryan approved this job on 2026-12-22. A
+  larger runner costs money, and so could this one if the repository became private. A
+  toolchain upgrade also changes the Xcode path and build number in that file.
 
 ## Modules
 
