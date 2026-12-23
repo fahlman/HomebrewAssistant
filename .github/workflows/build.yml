@@ -1,0 +1,46 @@
+# Compiles the app and its tests for each pull request, so build errors show up without the shared Mac.
+# It only compiles: this runner's macOS is older than the app needs, so the tests can't run here.
+# It has no secrets, and it can't sign, publish, or change the repository.
+name: Build
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Compile the app and its tests
+    # The standard runner, which is free for a public repository. A larger one, such as xcode-27-xlarge, isn't.
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # REPO_AGENTS.md records this build. Change both together.
+      - name: Check for the recorded Xcode
+        run: |
+          xcodebuild -version
+          swift --version
+          xcodebuild -version | grep -qx 'Build version 27C47'
+
+      # The generic destination, because this Mac couldn't run the app.
+      - name: Compile
+        run: |
+          xcodebuild build-for-testing \
+            -project "Homebrew Assistant.xcodeproj" \
+            -scheme "Homebrew Assistant" \
+            -destination 'generic/platform=macOS' \
+            -derivedDataPath DerivedData \
+            -onlyUsePackageVersionsFromResolvedFile \
+            CODE_SIGNING_ALLOWED=NO
