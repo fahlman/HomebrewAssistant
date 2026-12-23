@@ -127,11 +127,10 @@ here asks for the full suite on every commit.
     so in the request.
   - Tests, anything else that opens windows or drives the screen or keyboard, and
     any timed run also need the Mac hands-off (nobody using it).
-  - **For every run**, the operator follows
-    [fahlman/AgentGuidelines#22](https://github.com/fahlman/AgentGuidelines/issues/22):
-    read the full list and queued jobs, post ACTIVE, re-read the list in a separate
-    step, yield to any earlier or competing ACTIVE, run one at a time, and post
-    RELEASED after every worker has stopped.
+  - **For every run**, the operator follows the shared-Mac reservation list, which the
+    installed measurements guide names: read the full list and queued jobs, post
+    ACTIVE, re-read the list in a separate step, yield to any earlier or competing
+    ACTIVE, run one at a time, and post RELEASED after every worker has stopped.
   - No test writes to a real SD card.
 - **GitHub compiles each pull request.** `.github/workflows/build.yml` compiles the
   app and its tests on GitHub's standard `xcode-27` Mac, which is free while this
