@@ -115,11 +115,11 @@ If a private signing key is suspected to be compromised, public recipe trust mus
 
 ## App Sandbox and Scoped Filesystem Access
 
-Homebrew Assistant should be designed around sandbox-friendly scoped filesystem access.
+Homebrew Assistant runs in App Sandbox, which stays on for version 1.0. Of the user's own files, the app requests access only to the files and volumes the user picks.
 
-The preferred workflow does not require broad Full Disk Access. The purpose of sandboxing is to limit filesystem access and help prevent accidental or malicious writes outside app-controlled directories and the user-approved, validated SD card volume.
+The app must work without Full Disk Access. The purpose of sandboxing is to limit filesystem access and help prevent accidental or malicious writes outside app-controlled directories and the user-approved, validated SD card volume.
 
-The preferred sandbox-compatible SD flow is:
+Version 1.0 must handle SD card access and writing like this:
 
 1. The user selects the intended mounted SD card volume once through a system access flow.
 2. macOS grants scoped access to that selected volume.
@@ -128,9 +128,9 @@ The preferred sandbox-compatible SD flow is:
 5. The workflow proceeds only when the selected volume is confirmed as Secure Digital and writable.
 6. Files are written only to that approved volume, and only after the user chooses to write them.
 
-Sandboxing must not weaken required safety checks. If sandbox constraints interfere with Secure Digital validation, final writes, verification, or eject behavior, the app should redesign the access flow, use appropriate macOS security-scoped access where safe, or defer sandbox adoption rather than requesting broad access casually.
+Sandboxing must not weaken required safety checks. If sandbox constraints interfere with Secure Digital validation, final writes, verification, or eject behavior, the app should redesign the access flow or use appropriate macOS security-scoped access where safe. It must not request broad access instead.
 
-The app should be designed so sandbox adoption remains practical:
+To keep that access narrow:
 
 - Keep staging inside app-controlled temporary or application-support directories.
 - Use controlled file pickers for user-selected files.
