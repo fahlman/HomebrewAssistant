@@ -109,6 +109,8 @@ Never reuse a build number, move a tag, or replace a published file.
    They are 1.0 and 1 today. Use a three-part version, such as `1.0.0`, so the tag is
    `v` and the version: `v1.0.0`. Every published build needs a higher build number than
    all earlier ones, because Sparkle uses it to find the newest.
+   If a package's pinned version changed since the last release, also check here that
+   `Homebrew Assistant/Resources/Licenses` holds the license from the new version.
 3. After it merges, use a clean worktree at that exact commit on `main`.
 4. Record these in the release issue: the full commit, tag, version, build, minimum
    macOS, `Package.resolved`, and the Xcode, Swift, SDK, and macOS versions used.
