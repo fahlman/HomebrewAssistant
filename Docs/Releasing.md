@@ -78,7 +78,7 @@ again when doing the work.
 2. Look for an existing key. This prints only a public key:
 
    ```sh
-   generate_keys --account fahlsing.com.Homebrew-Assistant -p
+   generate_keys --account com.fahlsing.HomebrewAssistant -p
    ```
 
    Go on **only** if it says exactly `No existing signing key found!`. Every failure
@@ -89,7 +89,7 @@ again when doing the work.
    for `SUPublicEDKey`:
 
    ```sh
-   generate_keys --account fahlsing.com.Homebrew-Assistant
+   generate_keys --account com.fahlsing.HomebrewAssistant
    ```
 
 4. Tell the project coordinator, so Ryan can back it up. Never export, import, print,
@@ -181,7 +181,7 @@ check_source() {
 }
 check_app() {
   local plist="$1/Contents/Info.plist"
-  test "$(plutil -extract CFBundleIdentifier raw -o - "$plist")" = fahlsing.com.Homebrew-Assistant
+  test "$(plutil -extract CFBundleIdentifier raw -o - "$plist")" = com.fahlsing.HomebrewAssistant
   test "$(plutil -extract CFBundleShortVersionString raw -o - "$plist")" = "$version"
   test "$(plutil -extract CFBundleVersion raw -o - "$plist")" = "$build"
   test "$(plutil -extract LSMinimumSystemVersion raw -o - "$plist")" = "$minimum_macos"
@@ -388,7 +388,7 @@ download_prefix="https://github.com/fahlman/HomebrewAssistant/releases/download/
 feed_dir="$stage/feed-$run"
 feed="$feed_dir/$(basename "$feed_url")"
 sparkle_bin="$stage/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin"
-account=fahlsing.com.Homebrew-Assistant
+account=com.fahlsing.HomebrewAssistant
 
 (cd "$stage/final" && shasum -a 256 -c "$zip.sha256")
 mkdir "$feed_dir"
