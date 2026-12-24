@@ -67,8 +67,19 @@ Handle upgrades as separate tasks.
   ```
 
   Keep `DerivedData` inside the task's own worktree.
-- **UI tests:** no exact command is recorded yet. The next run that needs one
-  records it here, with its confirmed selection.
+- **UI tests,** with Ryan at the Mac, because macOS may ask for a password:
+
+  ```sh
+  xcodebuild test -project "Homebrew Assistant.xcodeproj" \
+    -scheme "Homebrew Assistant" -destination 'platform=macOS' \
+    -parallel-testing-enabled NO \
+    -only-testing:"Homebrew AssistantUITests" \
+    -derivedDataPath DerivedData
+  ```
+
+  This selects the UI tests only, so none of the unit tests, and none of the suite
+  from #96, run with it. The app must not be open already, because the test closes
+  a running copy.
 - **Launch:** no script or launch check exists.
 - **Release:** the steps are in [`Docs/Releasing.md`](Docs/Releasing.md). Read it
   before any release work.
@@ -103,15 +114,15 @@ here asks for the full suite on every commit.
 - **Unit tests beyond the fast check.** A change to behavior, models,
   controllers, preparation, disk validation, or localization runs the same
   command plus any new tests for it, and the PR names the relevant existing tests.
-- **Full suite or UI tests.** Run `Homebrew AssistantUITests` (or the whole
-  `Homebrew Assistant.xctestplan`) when a change can affect what the user sees or
-  does: views, windows, menus, settings, navigation, accessibility, keyboard
-  control, appearance, or app launch, including a build-setting or toolchain
-  change that could affect startup. The one existing UI test only launches the
-  app and checks Quit and Next, so when the change touches another interaction,
-  also cover that interaction (add or extend a test, or say what was checked by
-  hand). Always run them before a release. Skip them for changes that cannot
-  affect any of this, such as documentation.
+- **UI tests.** Run `Homebrew AssistantUITests` when
+  [shared §4](https://github.com/fahlman/AgentGuidelines/blob/main/guides/AGENTS.md#4-checking-your-work)
+  says to run UI tests. This project adds no other times, and nothing runs them
+  automatically: there is no check script or hook, and the GitHub build runs no test.
+  - The one existing UI test only launches the app and checks Quit and Next, so when the
+    change touches another interaction, also cover that interaction (add or extend a
+    test, or say what was checked by hand).
+  - A build-setting or toolchain change follows the same rule. The unit tests start the
+    app, so they already show that it still starts, but they don't check its window.
 - **Mac time.** The Mac is shared, so follow
   [Measurements and shared Macs](https://github.com/fahlman/AgentGuidelines/blob/main/guides/workflows/measurements-and-shared-macs.md).
   - **Light runs** need no time grant. That guide defines them: 15 minutes or less,
@@ -135,7 +146,9 @@ here asks for the full suite on every commit.
 - **GitHub compiles each pull request.** `.github/workflows/build.yml` compiles the
   app and its tests on GitHub's standard `xcode-27` Mac, which is free while this
   repository is public. It runs no test, because that Mac's macOS is older than the app
-  needs, so it doesn't replace any check above. Ryan approved this job on 2026-12-22. A
+  needs, so it doesn't replace any check above. GitHub doesn't always have a free Mac.
+  A build that says "The job was not acquired by Runner" never started, so it says
+  nothing about the change. Ryan approved this job on 2026-12-22. A
   larger runner costs money, and so could this one if the repository became private. A
   toolchain upgrade also changes the Xcode path and build number in that file.
 
