@@ -4,12 +4,12 @@
 //
 //  Purpose: Verifies which extra files ship inside the app.
 //  Covers: Project documents stay out, and the license of each package the app
-//  includes comes with it.
-//  Does not cover: Code signing, entitlements, or whether a license text matches
-//  the pinned version of its package.
+//  includes comes with it, in the file the About window shows.
+//  Does not cover: Code signing, entitlements, how the About window looks, or
+//  whether a license text matches the pinned version of its package.
 //
 
-import Foundation
+import AppKit
 import Testing
 
 struct AppContentsTests {
@@ -21,10 +21,12 @@ struct AppContentsTests {
         #expect(files.filter { $0.hasSuffix(".md") || $0.hasSuffix(".gitignore") } == [])
     }
 
-    @Test(arguments: ["Sparkle", "ZIPFoundation"])
-    func packageLicenseComesWithTheApp(package: String) throws {
-        let url = try #require(Bundle.main.url(forResource: "\(package)-LICENSE", withExtension: "txt"))
+    /// One line from each license, so a missing or unreadable text fails.
+    @Test(arguments: ["Copyright (c) 2015-2017 Mayur Pawashe.", "Copyright (c) 2017-2026 Thomas Zoechling"])
+    func packageLicenseIsInTheAboutWindow(line: String) throws {
+        let url = try #require(Bundle.main.url(forResource: "Credits", withExtension: "rtf"))
+        let credits = try NSAttributedString(url: url, options: [:], documentAttributes: nil)
 
-        #expect(try String(contentsOf: url, encoding: .utf8).contains("Permission is hereby granted"))
+        #expect(credits.string.contains(line))
     }
 }
