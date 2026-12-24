@@ -114,15 +114,15 @@ here asks for the full suite on every commit.
 - **Unit tests beyond the fast check.** A change to behavior, models,
   controllers, preparation, disk validation, or localization runs the same
   command plus any new tests for it, and the PR names the relevant existing tests.
-- **Full suite or UI tests.** Run `Homebrew AssistantUITests` (or the whole
-  `Homebrew Assistant.xctestplan`) when a change can affect what the user sees or
-  does: views, windows, menus, settings, navigation, accessibility, keyboard
-  control, appearance, or app launch, including a build-setting or toolchain
-  change that could affect startup. The one existing UI test only launches the
-  app and checks Quit and Next, so when the change touches another interaction,
-  also cover that interaction (add or extend a test, or say what was checked by
-  hand). Always run them before a release. Skip them for changes that cannot
-  affect any of this, such as documentation.
+- **UI tests.** Run `Homebrew AssistantUITests` when
+  [shared §4](https://github.com/fahlman/AgentGuidelines/blob/main/guides/AGENTS.md#4-checking-your-work)
+  says to run UI tests. This project adds no other times, and nothing runs them
+  automatically: there is no check script or hook, and the GitHub build runs no test.
+  - The one existing UI test only launches the app and checks Quit and Next, so when the
+    change touches another interaction, also cover that interaction (add or extend a
+    test, or say what was checked by hand).
+  - A build-setting or toolchain change follows the same rule. The unit tests start the
+    app, so they already show that it still starts, but they don't check its window.
 - **Mac time.** The Mac is shared, so follow
   [Measurements and shared Macs](https://github.com/fahlman/AgentGuidelines/blob/main/guides/workflows/measurements-and-shared-macs.md).
   - **Light runs** need no time grant. That guide defines them: 15 minutes or less,
