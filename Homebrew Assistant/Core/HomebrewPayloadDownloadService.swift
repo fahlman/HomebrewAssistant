@@ -1,177 +1,76 @@
-//
-//  HomebrewPayloadDownloadService.swift
-//  Homebrew Assistant
-//
-//  Purpose: Downloads trusted homebrew payload archives into sandboxed
-//  Application Support storage.
-//  Owns: Payload download protocol, download error model, HTTPS response
-//  validation, checksum verification orchestration, and Application Support
-//  Downloads staging.
-//  Does not own: Checksum implementation, dashboard state, archive extraction,
-//  generated archive import, SD card writes, workflow navigation, or view
-//  rendering.
-//
-
+// Download the exact approved resource into a private attempt and verify its bytes.
 import Foundation
 
+@MainActor
 protocol HomebrewPayloadDownloading {
     func download(
         _ request: HomebrewDownloadRequest,
+        into attempt: PreparationAttempt,
         progress: @escaping (Double) -> Void
-    ) async throws -> URL
+    ) async throws
 }
 
-enum HomebrewDownloadError: Error, Equatable {
-    case missingDownloadRequest
+nonisolated enum HomebrewDownloadError: Error {
     case insecureSourceURL
     case invalidResponse
-    case emptyPayload
+    case invalidSize
 }
 
-extension HomebrewDownloadError: LocalizedError {
-    var errorDescription: String? {
-        switch self {
-        case .missingDownloadRequest:
-            "No approved download request is available."
-        case .insecureSourceURL:
-            "The download source is not HTTPS."
-        case .invalidResponse:
-            "The server did not return a successful response."
-        case .emptyPayload:
-            "The downloaded file was empty."
+nonisolated final class PayloadTransferPolicy: NSObject, URLSessionDownloadDelegate {
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+        completionHandler: @escaping @Sendable (URLRequest?) -> Void
+    ) {
+        completionHandler(nil)
+    }
+
+    func urlSession(
+        _ session: URLSession, downloadTask: URLSessionDownloadTask,
+        didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64
+    ) {
+        if totalBytesWritten > PreparationAttempt.maximumArchiveBytes ||
+            totalBytesExpectedToWrite > PreparationAttempt.maximumArchiveBytes {
+            downloadTask.cancel()
+        }
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {}
+
+    static func validate(_ response: URLResponse, expected: URL) throws {
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200, http.url == expected else {
+            throw HomebrewDownloadError.invalidResponse
         }
     }
 }
 
 struct URLSessionHomebrewPayloadDownloader: HomebrewPayloadDownloading {
-    private let checksumVerifier: any HomebrewPayloadChecksumVerifying
-    private let diagnosticsRecorder: (any HomebrewPreparationDiagnosticsRecording)?
-
-    init(
-        checksumVerifier: any HomebrewPayloadChecksumVerifying = SHA256HomebrewPayloadChecksumVerifier(),
-        diagnosticsRecorder: (any HomebrewPreparationDiagnosticsRecording)? = nil
-    ) {
-        self.checksumVerifier = checksumVerifier
-        self.diagnosticsRecorder = diagnosticsRecorder
-    }
-
     func download(
         _ request: HomebrewDownloadRequest,
+        into attempt: PreparationAttempt,
         progress: @escaping (Double) -> Void
-    ) async throws -> URL {
-        progress(0)
-
+    ) async throws {
         guard request.payloadURL.scheme?.lowercased() == "https" else {
-            diagnosticsRecorder?.record(
-                action: .httpsValidationFailed,
-                message: "Rejected non-HTTPS payload URL \(request.payloadURL.absoluteString)."
-            )
             throw HomebrewDownloadError.insecureSourceURL
         }
 
-        diagnosticsRecorder?.record(
-            action: .httpsValidationPassed,
-            message: "Accepted HTTPS payload URL \(request.payloadURL.absoluteString)."
-        )
-        diagnosticsRecorder?.record(
-            action: .networkRequestStarted,
-            message: "Started network request for \(request.payloadFileName)."
-        )
-        let (temporaryURL, response) = try await URLSession.shared.download(from: request.payloadURL)
-        guard let httpResponse = response as? HTTPURLResponse,
-              (200..<300).contains(httpResponse.statusCode)
-        else {
-            if let httpResponse = response as? HTTPURLResponse {
-                diagnosticsRecorder?.record(
-                    action: .serverResponseReceived,
-                    message: "Server returned HTTP \(httpResponse.statusCode) for \(request.payloadFileName)."
-                )
-            }
-            throw HomebrewDownloadError.invalidResponse
-        }
-        diagnosticsRecorder?.record(
-            action: .serverResponseReceived,
-            message: "Server returned HTTP \(httpResponse.statusCode) for \(request.payloadFileName)."
-        )
-
-        let temporaryPayloadURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
-            .appendingPathComponent(request.payloadFileName)
-        let temporaryPayloadDirectory = temporaryPayloadURL.deletingLastPathComponent()
-        try FileManager.default.createDirectory(
-            at: temporaryPayloadDirectory,
-            withIntermediateDirectories: true
-        )
-        try FileManager.default.moveItem(at: temporaryURL, to: temporaryPayloadURL)
-
-        let attributes = try FileManager.default.attributesOfItem(atPath: temporaryPayloadURL.path)
-        let payloadByteCount = (attributes[.size] as? NSNumber)?.intValue ?? 0
-        guard payloadByteCount > 0 else {
-            diagnosticsRecorder?.record(
-                action: .emptyPayloadRejected,
-                message: "Rejected empty payload for \(request.payloadFileName)."
-            )
-            throw HomebrewDownloadError.emptyPayload
-        }
-        diagnosticsRecorder?.record(
-            action: .payloadWritten,
-            message: "Wrote \(payloadByteCount) bytes to temporary payload \(temporaryPayloadURL.lastPathComponent)."
-        )
-
-        diagnosticsRecorder?.record(
-            action: .checksumVerificationStarted,
-            message: "Started SHA-256 verification for \(request.payloadFileName)."
-        )
-        do {
-            try checksumVerifier.verifyDownloadedPayload(
-                at: temporaryPayloadURL,
-                expectedSHA256: request.expectedSHA256
-            )
-        } catch {
-            diagnosticsRecorder?.record(
-                action: .checksumVerificationFailed,
-                message: "SHA-256 verification failed for \(request.payloadFileName): \(error.localizedDescription)"
-            )
-            throw error
-        }
-        diagnosticsRecorder?.record(
-            action: .checksumVerificationSucceeded,
-            message: "SHA-256 verification succeeded for \(request.payloadFileName)."
-        )
-
-        let downloadsDirectory = try applicationSupportDownloadsDirectory()
-        let destinationURL = downloadsDirectory.appendingPathComponent(
-            request.payloadFileName,
-            isDirectory: false
-        )
-        if FileManager.default.fileExists(atPath: destinationURL.path) {
-            try FileManager.default.removeItem(at: destinationURL)
-        }
-        try FileManager.default.moveItem(at: temporaryPayloadURL, to: destinationURL)
-        diagnosticsRecorder?.record(
-            action: .payloadStored,
-            message: "Stored verified payload in Application Support Downloads as \(destinationURL.lastPathComponent)."
-        )
-
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.invalidateAndCancel() }
+        let (url, response) = try await session.download(from: request.payloadURL, delegate: PayloadTransferPolicy())
+        defer { try? FileManager.default.removeItem(at: url) }
+        try PayloadTransferPolicy.validate(response, expected: request.payloadURL)
+        try Task.checkCancellation()
+        try await verify(url, in: attempt, expected: request.expectedSHA256)
         progress(1)
-        return destinationURL
     }
 
-    private func applicationSupportDownloadsDirectory() throws -> URL {
-        guard let applicationSupportDirectory = FileManager.default.urls(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask
-        ).first else {
-            throw CocoaError(.fileNoSuchFile)
+    @concurrent
+    private func verify(_ url: URL, in attempt: PreparationAttempt, expected: String?) async throws {
+        let values = try url.resourceValues(forKeys: [.fileSizeKey])
+        guard let size = values.fileSize, (1...PreparationAttempt.maximumArchiveBytes).contains(size) else {
+            throw HomebrewDownloadError.invalidSize
         }
-
-        let downloadsDirectory = applicationSupportDirectory
-            .appendingPathComponent("Homebrew Assistant", isDirectory: true)
-            .appendingPathComponent("Downloads", isDirectory: true)
-        try FileManager.default.createDirectory(
-            at: downloadsDirectory,
-            withIntermediateDirectories: true
-        )
-        return downloadsDirectory
+        try FileManager.default.moveItem(at: url, to: attempt.archive)
+        try SHA256HomebrewPayloadChecksumVerifier().verifyDownloadedPayload(at: attempt.archive, expectedSHA256: expected)
     }
 }

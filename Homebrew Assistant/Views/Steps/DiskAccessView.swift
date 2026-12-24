@@ -18,11 +18,39 @@ import UniformTypeIdentifiers
 
 struct DiskAccessView: View {
     @ObservedObject var controller: SDSelectionController
+    let onReady: () -> Void
+    let onCancel: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 28) {
+        VStack(alignment: .leading, spacing: 20) {
             sdAccessSection
-            selectedVolumeSection
+            #if DEBUG
+            VStack(alignment: .leading, spacing: 5) {
+                if controller.simulatedCard == nil {
+                    Button(String(localized: "sdSelection.simulated.button"), systemImage: "sdcard",
+                           action: controller.selectSimulatedCard)
+                        .accessibilityIdentifier("sdSelection.simulate")
+                }
+                Text(String(localized: "sdSelection.simulated.help"))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            #endif
+            if controller.selectedDrive != nil || controller.selectionErrorMessage != nil {
+                selectedVolumeSection
+            }
+            HStack {
+                Button(String(localized: "export.cancel"), action: onCancel)
+                    .keyboardShortcut(.cancelAction)
+                    .accessibilityIdentifier("sdSelection.cancel")
+                Spacer()
+                WorkflowActionButtons(actions: controller.bottomBarConfiguration.contextualActions)
+            }
+        }
+        .padding(24)
+        .frame(width: 500)
+        .onChange(of: controller.actionState) { _, state in
+            if state == .ready { onReady() }
         }
         .fileImporter(
             isPresented: $controller.isVolumeImporterPresented,
@@ -86,7 +114,7 @@ private struct DriveSelectionCard: View {
                 Image(nsImage: presentation.driveIcon)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 128, height: 128)
+                    .frame(width: 72, height: 72)
                     .overlay(alignment: .bottomTrailing) {
                         statusIcon
                     }

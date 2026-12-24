@@ -22,14 +22,15 @@ struct SDCardValidationService {
     }
 
     func readiness(for volumeURL: URL) -> SDCardReadiness {
-        guard let metadata = metadataProvider.metadata(for: volumeURL) else {
+        guard let metadata = metadataProvider.metadata(for: volumeURL),
+              metadata.volumeURL.standardizedFileURL.path == volumeURL.standardizedFileURL.path else {
             return .unavailable(reason: .metadataUnavailable)
         }
 
-        guard metadata.protocolName == "Secure Digital" else {
+        guard metadata.protocolName == "Secure Digital",
+              metadata.isRemovable == true || metadata.isEjectable == true else {
             return .unavailable(reason: .notSecureDigital, metadata: metadata)
         }
-
 
         guard hasSupportedFileSystem(metadata.fileSystemType) else {
             return .unavailable(reason: .unsupportedFileSystem, metadata: metadata)

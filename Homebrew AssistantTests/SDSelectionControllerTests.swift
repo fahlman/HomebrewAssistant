@@ -4,7 +4,7 @@
 //
 //  Purpose: Verifies SD card selection controller state and bottom-bar policy.
 //  Covers: Action-state mapping, bottom-bar mapping, default picker action, unsupported-filesystem Disk Utility action,
-//  ready-card Next default behavior, clear/reset state, and picker presentation.
+//  ready-card actions, clear/reset state, and picker presentation.
 //  Does not cover: SwiftUI rendering, native security-scoped access, native disk
 //  metadata lookup, Disk Utility process behavior, downloads, staging, or writes.
 //
@@ -32,7 +32,6 @@ struct SDSelectionControllerTests {
         #expect(configuration.contextualActions.map(\.systemImageName) == [
             "sdcard"
         ])
-        #expect(configuration.defaultAction == .contextualAction(index: 0))
     }
 
     @Test func chooseSDCardActionPresentsVolumeImporter() {
@@ -51,13 +50,11 @@ struct SDSelectionControllerTests {
 
         controller.handleVolumeSelection(.success([volumeURL]))
 
-        #expect(controller.actionState == .unsupportedFilesystem(hasOpenedDiskUtility: false))
+        #expect(controller.actionState == .unsupportedFilesystem)
     }
 
     @Test func unsupportedFilesystemBottomBarOffersDiskUtilityBeforeChooseSDCard() {
-        let configuration = SDSelectionActionState.unsupportedFilesystem(
-            hasOpenedDiskUtility: false
-        ).bottomBarConfiguration(controller: makeController(metadata: nil))
+        let configuration = SDSelectionActionState.unsupportedFilesystem.bottomBarConfiguration(controller: makeController(metadata: nil))
 
         #expect(configuration.contextualActions.map(\.titleKey) == [
             "sdSelection.openDiskUtility.button",
@@ -67,10 +64,9 @@ struct SDSelectionControllerTests {
             "externaldrive.badge.gearshape",
             "sdcard"
         ])
-        #expect(configuration.defaultAction == .contextualAction(index: 0))
     }
 
-    @Test func openDiskUtilityTracksLaunchIntentForCurrentSelection() {
+    @Test func openDiskUtilityKeepsCurrentSelection() {
         let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
         let diskUtilityOpener = FakeDiskUtilityOpener()
         let controller = makeController(
@@ -82,19 +78,7 @@ struct SDSelectionControllerTests {
         controller.openDiskUtility()
 
         #expect(diskUtilityOpener.didOpenDiskUtility)
-        #expect(controller.actionState == .unsupportedFilesystem(hasOpenedDiskUtility: true))
-    }
-
-    @Test func openedDiskUtilityUnsupportedFilesystemDefaultsToChooseSDCard() {
-        let configuration = SDSelectionActionState.unsupportedFilesystem(
-            hasOpenedDiskUtility: true
-        ).bottomBarConfiguration(controller: makeController(metadata: nil))
-
-        #expect(configuration.contextualActions.map(\.titleKey) == [
-            "sdSelection.openDiskUtility.button",
-            "sdSelection.chooseSDCard.button"
-        ])
-        #expect(configuration.defaultAction == .contextualAction(index: 1))
+        #expect(controller.actionState == .unsupportedFilesystem)
     }
 
     @Test func readySDCardSelectionHasReadyActionState() {
@@ -107,7 +91,7 @@ struct SDSelectionControllerTests {
         #expect(controller.readiness?.isReady == true)
     }
 
-    @Test func readyActionStateMakesNextTheDefaultAction() {
+    @Test func readyCardAllowsReselection() {
         let configuration = SDSelectionActionState.ready.bottomBarConfiguration(
             controller: makeController(metadata: nil)
         )
@@ -115,7 +99,6 @@ struct SDSelectionControllerTests {
         #expect(configuration.contextualActions.map(\.titleKey) == [
             "sdSelection.chooseSDCard.button"
         ])
-        #expect(configuration.defaultAction == .next)
     }
 
     @Test func emptyVolumeSelectionShowsNoVolumeSelectedError() {
@@ -156,10 +139,10 @@ struct SDSelectionControllerTests {
             metadata: unsupportedFilesystemSecureDigitalMetadata(for: volumeURL)
         ))
         #expect(controller.selectedDrive?.volumeURL == volumeURL)
-        #expect(controller.actionState == .unsupportedFilesystem(hasOpenedDiskUtility: false))
+        #expect(controller.actionState == .unsupportedFilesystem)
     }
 
-    @Test func clearSelectionClearsReadinessDriveErrorAndDiskUtilityTracking() {
+    @Test func clearSelectionClearsReadinessDriveAndError() {
         let volumeURL = URL(fileURLWithPath: "/Volumes/TestSD")
         let controller = makeController(metadata: unsupportedFilesystemSecureDigitalMetadata(for: volumeURL))
 
@@ -169,7 +152,6 @@ struct SDSelectionControllerTests {
         #expect(controller.readiness == nil)
         #expect(controller.selectedDrive == nil)
         #expect(controller.selectionErrorMessage == nil)
-        #expect(!controller.hasOpenedDiskUtilityForCurrentSelection)
         #expect(controller.actionState == .needsSelection)
     }
 

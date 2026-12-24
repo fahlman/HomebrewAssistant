@@ -18,7 +18,6 @@ enum HomebrewDashboardActionState: Equatable {
     case needsSetup(optionName: String?)
     case readyToDownload
     case downloading
-    case readyToExtract
     case extracting
     case needsGeneratedArchiveFile
     case readyToSave
@@ -32,35 +31,17 @@ enum HomebrewDashboardActionState: Equatable {
             .setUp(optionName: optionName)
         case .readyToDownload:
             .download
-        case .readyToExtract:
-            .extract
         case .needsGeneratedArchiveFile:
             .chooseGeneratedArchive
-        case .readyToSave:
-            .save
-        case .nothingSelected, .downloading, .extracting, .saving, .failed, .complete:
+        case .readyToSave, .nothingSelected, .downloading, .extracting, .saving, .failed, .complete:
             nil
         }
     }
 
     func bottomBarConfiguration(controller: HomebrewDashboardController) -> WorkflowBottomBarConfiguration {
-        guard !isBusy else {
-            return WorkflowBottomBarConfiguration(canGoForwardOverride: false)
-        }
+        guard let preparationAction else { return WorkflowBottomBarConfiguration(contextualActions: []) }
 
-        let contextualActions = contextualActions(controller: controller)
-
-        return WorkflowBottomBarConfiguration(
-            contextualActions: contextualActions,
-            canGoForwardOverride: contextualActions.isEmpty ? nil : false,
-            defaultAction: contextualActions.isEmpty ? nil : .contextualAction(index: contextualActions.startIndex)
-        )
-    }
-
-    private func contextualActions(controller: HomebrewDashboardController) -> [WorkflowStepAction] {
-        guard let preparationAction else { return [] }
-
-        return [
+        return WorkflowBottomBarConfiguration(contextualActions: [
             WorkflowStepAction(
                 titleKey: preparationAction.titleKey,
                 titleArguments: preparationAction.titleArguments,
@@ -70,15 +51,6 @@ enum HomebrewDashboardActionState: Equatable {
                     await controller?.perform(preparationAction)
                 }
             }
-        ]
-    }
-
-    private var isBusy: Bool {
-        switch self {
-        case .downloading, .extracting, .saving:
-            true
-        case .nothingSelected, .needsSetup, .readyToDownload, .readyToExtract, .needsGeneratedArchiveFile, .readyToSave, .failed, .complete:
-            false
-        }
+        ])
     }
 }

@@ -1,313 +1,170 @@
-//
-//  WorkflowSessionController.swift
-//  Homebrew Assistant
-//
-//  Purpose: Coordinates the active workflow session and cross-controller state
-//  synchronization.
-//  Owns: WorkflowCoordinator, SDSelectionController, HomebrewDashboardController,
-//  selected-step bottom-bar state snapshots, navigation intent forwarding,
-//  synchronization from SD card readiness into fixed workflow-step state, and
-//  synchronization from dashboard action state into fixed workflow-step state.
-//  Does not own: App launch, SwiftUI layout, sidebar rendering, detail-view
-//  routing, bottom button rendering, SD card validation policy, scoped filesystem
-//  access implementation, recipe loading, downloads, staging, or file writes.
-//  Uses: WorkflowCoordinator, SDSelectionController, and
-//  HomebrewDashboardController for session state.
-//
-
+// One dashboard session owns the active card, preparation and verified export.
+// A replacement picker has its own scope until the candidate is validated.
 import Combine
 import Foundation
 
 @MainActor
 final class WorkflowSessionController: ObservableObject {
-    let coordinator: WorkflowCoordinator
-    let sdSelectionController: SDSelectionController
+    private(set) var sdSelectionController: SDSelectionController
     let homebrewDashboardController: HomebrewDashboardController
+    @Published private(set) var cardPicker: SDSelectionController?
+    @Published private(set) var volume: DiskVolumeMetadata?
+    @Published private(set) var actions: [WorkflowStepAction] = []
+    private var readinessObservation: AnyCancellable?
 
-    @Published private(set) var bottomBarState: WorkflowBottomBarState
-
-    private let preparationStateReconciler: (any HomebrewPreparationStateReconciling)?
-    private var cancellables: Set<AnyCancellable> = []
-
-    static func makeForLaunchEnvironment(
-        arguments: [String] = ProcessInfo.processInfo.arguments
-    ) -> WorkflowSessionController {
-        guard arguments.contains("--ui-testing") else {
-            return WorkflowSessionController(reconcilePreparedHomebrew: true)
+    @Published private(set) var fileReview: PreparedFileReview? {
+        didSet {
+            if oldValue?.id != fileReview?.id {
+                exportTask?.cancel()
+                exportTask = nil
+                exportState = .idle
+            }
         }
-
-        return makeUITestingSession(arguments: arguments)
     }
-
-    init(reconcilePreparedHomebrew: Bool = false) {
-        let coordinator = WorkflowCoordinator()
-        let sdSelectionController = SDSelectionController()
-        let preparationStateReconciler: (any HomebrewPreparationStateReconciling)? = reconcilePreparedHomebrew
-            ? ApplicationSupportHomebrewPreparationReconciler()
-            : nil
-
-        self.coordinator = coordinator
-        self.sdSelectionController = sdSelectionController
-        self.homebrewDashboardController = HomebrewDashboardController()
-        self.preparationStateReconciler = preparationStateReconciler
-        self.bottomBarState = .initial
-        bindSelectedStepDisplayChanges()
-        bindHomebrewDashboardActionBottomBarChanges()
-        bindSDSelectionReadinessToWorkflowState()
-        bindSDSelectionActionBottomBarChanges()
-        synchronizeWorkflowStepStates()
-        synchronizeBottomBarState()
-    }
+    @Published private(set) var exportState: SDExportState = .idle
+    private var exportTask: Task<Void, Never>?
 
     init(
-        coordinator: WorkflowCoordinator,
-        sdSelectionController: SDSelectionController,
-        homebrewDashboardController: HomebrewDashboardController? = nil,
-        preparationStateReconciler: (any HomebrewPreparationStateReconciling)? = nil
+        sdSelectionController: SDSelectionController = SDSelectionController(),
+        homebrewDashboardController: HomebrewDashboardController? = nil
     ) {
-        self.coordinator = coordinator
         self.sdSelectionController = sdSelectionController
         self.homebrewDashboardController = homebrewDashboardController ?? HomebrewDashboardController()
-        self.preparationStateReconciler = preparationStateReconciler
-        self.bottomBarState = .initial
-        bindSelectedStepDisplayChanges()
-        bindHomebrewDashboardActionBottomBarChanges()
-        bindSDSelectionReadinessToWorkflowState()
-        bindSDSelectionActionBottomBarChanges()
-        synchronizeWorkflowStepStates()
-        synchronizeBottomBarState()
-    }
-
-    func goBack() {
-        coordinator.goBack()
-    }
-
-    func goForward() {
-        coordinator.goForward()
-    }
-
-    private func handleSelectedStepChange(to selectedItem: WorkflowItem?) {
-        switch selectedItem {
-        case .fixed(.chooseItems):
-            reconcilePreparedStateIfNeeded()
-        case .fixed(.sdCardSelection):
-            sdSelectionController.revalidateSelectedVolume()
-        case nil:
-            break
+        self.homebrewDashboardController.preparationDidChange = { [weak self] in
+            self?.refreshPreparedFiles()
+            self?.refreshActions()
         }
-
-        synchronizeBottomBarState()
+        observeCard()
     }
 
-    private func reconcilePreparedStateIfNeeded() {
-        guard let preparationStateReconciler else {
+    func presentCardPicker() {
+        guard !exportState.isWorking, cardPicker == nil else { return }
+        cardPicker = SDSelectionController()
+    }
+
+    func cancelCardPicker() {
+        cardPicker?.reset()
+        cardPicker = nil
+    }
+
+    func acceptCard(_ candidate: SDSelectionController) {
+        guard candidate === cardPicker, candidate.readiness?.isReady == true,
+              !exportState.isWorking else { return }
+        let old = sdSelectionController
+        readinessObservation = nil
+        sdSelectionController = candidate
+        cardPicker = nil
+        observeCard()
+        old.reset()
+    }
+
+    func endSession() {
+        cancelCardPicker()
+        fileReview = nil
+        homebrewDashboardController.endSession()
+        sdSelectionController.reset()
+    }
+
+    private func observeCard() {
+        readinessObservation = sdSelectionController.$readiness.sink { [weak self] readiness in
+            guard let self else { return }
+            let current: DiskVolumeMetadata?
+            if case .ready(let metadata) = readiness { current = metadata } else { current = nil }
+            if let previous = self.volume,
+               previous.volumeURL != current?.volumeURL ||
+               previous.volumeUUID?.isEmpty != false || previous.volumeUUID != current?.volumeUUID {
+                self.fileReview = nil
+                self.homebrewDashboardController.endSession()
+            }
+            self.volume = current
+            self.refreshPreparedFiles()
+            self.refreshActions()
+        }
+    }
+
+    @discardableResult
+    func writeAndVerify(reviewID: UUID) -> Task<Void, Never>? {
+        guard let review = fileReview, review.id == reviewID, exportTask == nil,
+              cardPicker == nil, volume != nil,
+              let source = homebrewDashboardController.exportSource(for: review) else { return nil }
+
+        exportState = .working(.init(phase: .checking, path: "", index: 0, count: review.fileCount))
+        refreshActions()
+        homebrewDashboardController.recordExport(.exportStarted)
+        let task = Task { [weak self] in
+            let failure: SDExportError?
+            do {
+                try await SDExportService().export(review: review, prepared: source) { [weak self] in
+                    guard let self, self.fileReview?.id == reviewID else { throw CancellationError() }
+                    return try self.sdSelectionController.activeExportVolume()
+                } report: { [weak self] progress in
+                    guard self?.fileReview?.id == reviewID else { return }
+                    self?.exportState = .working(progress)
+                }
+                try Task.checkCancellation()
+                failure = nil
+            } catch {
+                failure = Task.isCancelled || error is CancellationError ? .cancelled : (error as? SDExportError ?? .io)
+            }
+            guard let self, self.fileReview?.id == reviewID else { return }
+            self.exportTask = nil
+            if let failure {
+                let path: String?
+                if case .working(let progress) = self.exportState,
+                   [.invalid, .conflict, .verification, .io].contains(failure), !progress.path.isEmpty {
+                    path = progress.path
+                } else {
+                    path = nil
+                }
+                self.exportState = .failed(failure, path: path)
+                self.homebrewDashboardController.recordExport(failure == .cancelled ? .exportCancelled : .exportFailed)
+                self.refreshActions()
+            } else {
+                self.exportState = .verified
+                self.homebrewDashboardController.finishExport(review)
+            }
+        }
+        exportTask = task
+        return task
+    }
+
+    func cancelExport() {
+        exportTask?.cancel()
+    }
+
+    private func refreshPreparedFiles() {
+        let dashboard = homebrewDashboardController
+        if dashboard.actionState == .complete && exportState == .verified { return }
+        guard let groups = dashboard.preparedGroups, let volume else {
+            if fileReview != nil { fileReview = nil }
             return
         }
-
-        homebrewDashboardController.reconcilePreparedState(using: preparationStateReconciler)
+        if fileReview?.groups == groups && fileReview?.volume == volume { return }
+        fileReview = PreparedFileReview(volume: volume, groups: groups)
     }
 
-    private func synchronizeWorkflowStepStates() {
-        updateSDCardSelectionState(for: sdSelectionController.readiness)
-        updateChooseHomebrewState(for: homebrewDashboardController.actionState)
-    }
-
-    private func bindSelectedStepDisplayChanges() {
-        coordinator.selectedItemDidChange = { [weak self] selectedItem in
-            self?.handleSelectedStepChange(to: selectedItem)
-        }
-    }
-
-    private func bindHomebrewDashboardActionBottomBarChanges() {
-        homebrewDashboardController.$actionState
-            .dropFirst()
-            .sink { [weak self] actionState in
-                self?.updateChooseHomebrewState(for: actionState)
-                self?.synchronizeBottomBarState(dashboardActionState: actionState)
+    private func refreshActions() {
+        guard volume != nil else { actions = []; return }
+        let action: WorkflowStepAction
+        if exportState.isWorking {
+            action = WorkflowStepAction(titleKey: "export.cancel", systemImageName: "stop.circle") { [weak self] in
+                self?.cancelExport()
             }
-            .store(in: &cancellables)
-    }
-
-    private func bindSDSelectionReadinessToWorkflowState() {
-        sdSelectionController.$readiness
-            .dropFirst()
-            .sink { [weak self] readiness in
-                self?.updateSDCardSelectionState(for: readiness)
-                self?.synchronizeBottomBarState()
+        } else if exportState == .verified {
+            action = WorkflowStepAction(titleKey: "workflow.finished.restart", systemImageName: "arrow.counterclockwise") { [weak self] in
+                guard let self, self.exportState == .verified else { return }
+                self.endSession()
+                self.presentCardPicker()
             }
-            .store(in: &cancellables)
-    }
-
-    private func bindSDSelectionActionBottomBarChanges() {
-        sdSelectionController.$actionState
-            .dropFirst()
-            .sink { [weak self] actionState in
-                self?.synchronizeBottomBarState(sdActionState: actionState)
+        } else if let review = fileReview, review.isExportable {
+            let id = review.id
+            action = WorkflowStepAction(titleKey: "export.write", systemImageName: "sdcard") { [weak self] in
+                self?.writeAndVerify(reviewID: id)
             }
-            .store(in: &cancellables)
-    }
-
-    private func synchronizeBottomBarState(
-        sdActionState: SDSelectionActionState? = nil,
-        dashboardActionState: HomebrewDashboardActionState? = nil
-    ) {
-        bottomBarState = WorkflowBottomBarState(
-            canGoBack: coordinator.canGoBack,
-            canGoForward: coordinator.canGoForward,
-            configuration: selectedStepBottomBarConfiguration(
-                sdActionState: sdActionState,
-                dashboardActionState: dashboardActionState
-            )
-        )
-    }
-
-    private func selectedStepBottomBarConfiguration(
-        sdActionState: SDSelectionActionState? = nil,
-        dashboardActionState: HomebrewDashboardActionState? = nil
-    ) -> WorkflowBottomBarConfiguration {
-        switch coordinator.selectedItem {
-        case .fixed(.sdCardSelection):
-            if let sdActionState {
-                return sdSelectionController.bottomBarConfiguration(for: sdActionState)
-            }
-
-            return sdSelectionController.bottomBarConfiguration
-        case .fixed(.chooseItems):
-            if let dashboardActionState {
-                return homebrewDashboardController.bottomBarConfiguration(for: dashboardActionState)
-            }
-
-            return homebrewDashboardController.bottomBarConfiguration
-        case nil:
-            return .automatic
+        } else {
+            actions = homebrewDashboardController.bottomBarConfiguration.contextualActions
+            return
         }
+        actions = [action]
     }
-
-    private func updateSDCardSelectionState(for readiness: SDCardReadiness?) {
-        let stepState = stepState(for: readiness)
-        let isCompleted = readiness?.isReady == true
-        if coordinator.isCompleted(.fixed(.sdCardSelection)) != isCompleted {
-            coordinator.invalidateWorkflow(after: .fixed(.sdCardSelection))
-            coordinator.setWorkflowItem(
-                .fixed(.sdCardSelection),
-                isCompleted: isCompleted
-            )
-        }
-        coordinator.mark(.fixed(.sdCardSelection), as: stepState)
-    }
-
-    private func updateChooseHomebrewState(for actionState: HomebrewDashboardActionState) {
-        let stepState = stepState(for: actionState)
-        let isCompleted = stepState.status == .completed
-        if coordinator.isCompleted(.fixed(.chooseItems)) != isCompleted {
-            coordinator.setWorkflowItem(
-                .fixed(.chooseItems),
-                isCompleted: isCompleted
-            )
-        }
-        coordinator.mark(.fixed(.chooseItems), as: stepState)
-    }
-
-    private func stepState(for readiness: SDCardReadiness?) -> StepState {
-        switch readiness {
-        case .ready:
-            StepState(status: .completed)
-        case .unavailable:
-            StepState(status: .failed)
-        case nil:
-            StepState(status: .notStarted)
-        }
-    }
-
-    private func stepState(for actionState: HomebrewDashboardActionState) -> StepState {
-        return switch actionState {
-        case .nothingSelected:
-            StepState(status: .notStarted)
-        case .needsSetup, .readyToDownload, .downloading, .readyToExtract, .extracting, .needsGeneratedArchiveFile, .readyToSave, .saving:
-            StepState(status: .inProgress)
-        case .failed:
-            StepState(status: .failed)
-        case .complete:
-            StepState(status: .completed)
-        }
-    }
-}
-
-private extension WorkflowSessionController {
-    static func makeUITestingSession(arguments: [String]) -> WorkflowSessionController {
-        let volumeURL = URL(fileURLWithPath: "/Volumes/HomebrewAssistantUITestSD", isDirectory: true)
-        let metadataProvider = UITestingDiskMetadataProvider(
-            metadata: UITestingDiskMetadataProvider.readySecureDigitalMetadata(for: volumeURL)
-        )
-        let scopedAccessManager = ScopedAccessManager(
-            accessSessionFactory: UITestingSecurityScopedAccessSessionFactory()
-        )
-        let sdSelectionController = SDSelectionController(
-            scopedAccessManager: scopedAccessManager,
-            sdCardValidationService: SDCardValidationService(metadataProvider: metadataProvider),
-            diskUtilityOpener: UITestingDiskUtilityOpener()
-        )
-        let homebrewDashboardController = HomebrewDashboardController(
-            preparationExecutor: ImmediateHomebrewPreparationExecutor(
-                browserOpener: UITestingBrowserOpener()
-            )
-        )
-        let sessionController = WorkflowSessionController(
-            coordinator: WorkflowCoordinator(),
-            sdSelectionController: sdSelectionController,
-            homebrewDashboardController: homebrewDashboardController,
-            preparationStateReconciler: nil
-        )
-
-        if arguments.contains("--ui-testing-ready-sd") {
-            sdSelectionController.handleVolumeSelection(.success([volumeURL]))
-        }
-
-        return sessionController
-    }
-}
-
-private final class UITestingDiskUtilityOpener: DiskUtilityOpening {
-    func openDiskUtility() {}
-}
-
-private final class UITestingDiskMetadataProvider: DiskMetadataProvider {
-    let metadata: DiskVolumeMetadata?
-
-    init(metadata: DiskVolumeMetadata?) {
-        self.metadata = metadata
-    }
-
-    func metadata(for volumeURL: URL) -> DiskVolumeMetadata? {
-        metadata
-    }
-
-    static func readySecureDigitalMetadata(for volumeURL: URL) -> DiskVolumeMetadata {
-        DiskVolumeMetadata(
-            volumeURL: volumeURL,
-            localizedName: "UI Test SD",
-            protocolName: "Secure Digital",
-            fileSystemType: "msdos",
-            isWritable: true,
-            isRemovable: true,
-            isEjectable: true,
-            isInternal: false
-        )
-    }
-}
-
-private struct UITestingSecurityScopedAccessSessionFactory: SecurityScopedAccessSessionFactory {
-    func makeSession(for volumeURL: URL) -> (any SecurityScopedAccessSession)? {
-        UITestingSecurityScopedAccessSession()
-    }
-}
-
-private final class UITestingSecurityScopedAccessSession: SecurityScopedAccessSession {
-    let volumeURL = URL(fileURLWithPath: "/Volumes/HomebrewAssistantUITestSD", isDirectory: true)
-
-    func stop() {}
-}
-
-private struct UITestingBrowserOpener: BrowserOpening {
-    func open(_ url: URL) {}
 }

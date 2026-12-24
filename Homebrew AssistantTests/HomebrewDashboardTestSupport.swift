@@ -48,7 +48,7 @@ extension HomebrewDashboardControllerTests {
         status: HomebrewPreparationStatus
     ) -> HomebrewPreparationStateStore {
         var preparationStateStore = HomebrewPreparationStateStore()
-        preparationStateStore[optionID] = status
+        preparationStateStore.seed(status, for: optionID)
         return preparationStateStore
     }
 
@@ -208,8 +208,6 @@ extension HomebrewDashboardControllerTests {
 
     func expectNoContextualActions(_ configuration: WorkflowBottomBarConfiguration) {
         #expect(configuration.contextualActions.isEmpty)
-        #expect(configuration.canGoForwardOverride == nil)
-        #expect(configuration.defaultAction == nil)
     }
 
     func expectSingleContextualAction(
@@ -227,30 +225,6 @@ extension HomebrewDashboardControllerTests {
         #expect(configuration.contextualActions.map(\.systemImageName) == [
             systemImageName
         ])
-        #expect(configuration.canGoForwardOverride == false)
-        #expect(configuration.defaultAction == .contextualAction(index: 0))
-    }
-}
-
-final class FakeHomebrewPreparationExecutor: HomebrewPreparationExecutor {
-    var performedActions: [HomebrewPreparationAction] = []
-    var selectedOptionIDs: [[HomebrewOption.ID]] = []
-    var updates: [HomebrewPreparationStatusUpdate] = []
-
-    func updates(
-        _ action: HomebrewPreparationAction,
-        for selectedOptions: [HomebrewOption],
-        currentStatus: @escaping (HomebrewOption) -> HomebrewPreparationStatus,
-        preparedPayloadURL: @escaping (HomebrewOption) -> URL?
-    ) -> AsyncStream<HomebrewPreparationStatusUpdate> {
-        AsyncStream { continuation in
-            performedActions.append(action)
-            selectedOptionIDs.append(selectedOptions.map(\.id))
-            for update in updates {
-                continuation.yield(update)
-            }
-            continuation.finish()
-        }
     }
 }
 
@@ -271,37 +245,35 @@ struct FakeGeneratedArchiveSelector: GeneratedArchiveSelecting {
 }
 
 struct FakeHomebrewPayloadDownloader: HomebrewPayloadDownloading {
-    func download(
-        _ request: HomebrewDownloadRequest,
-        progress: @escaping (Double) -> Void
-    ) async throws -> URL {
+    func download(_ request: HomebrewDownloadRequest, into attempt: PreparationAttempt, progress: @escaping (Double) -> Void) async throws {
         progress(0.5)
-        return URL(fileURLWithPath: "/tmp/\(request.payloadFileName)")
+        try Data("fixture".utf8).write(to: attempt.archive)
     }
 }
 
 struct ThrowingHomebrewPayloadDownloader: HomebrewPayloadDownloading {
-    func download(
-        _ request: HomebrewDownloadRequest,
-        progress: @escaping (Double) -> Void
-    ) async throws -> URL {
+    func download(_ request: HomebrewDownloadRequest, into attempt: PreparationAttempt, progress: @escaping (Double) -> Void) async throws {
         throw HomebrewDownloadError.invalidResponse
     }
 }
 
 struct FakeHomebrewArchiveExtractor: HomebrewArchiveExtracting {
-    func extractArchive(
-        at archiveURL: URL,
-        for option: HomebrewOption
-    ) async throws -> URL {
-        URL(fileURLWithPath: "/tmp/extracted/\(option.id.rawValue)")
+    func extractArchive(in attempt: PreparationAttempt, for option: HomebrewOption) async throws -> PreparedHomebrew {
+        PreparedHomebrew(attempt: attempt, files: [PreparedFile(path: "fixture", byteCount: 7, sha256: Data())])
     }
 }
 
-struct FakeHomebrewPreparationStateReconciler: HomebrewPreparationStateReconciling {
-    let reconciledState: ReconciledHomebrewPreparationState
-
-    func reconciledState(for options: [HomebrewOption]) -> ReconciledHomebrewPreparationState {
-        reconciledState
+@MainActor
+extension HomebrewPreparationStateStore {
+    mutating func seed(_ status: HomebrewPreparationStatus, for id: HomebrewOption.ID) {
+        guard status == .readyToSave else {
+            self[id] = status
+            return
+        }
+        do {
+            publish(PreparedHomebrew(attempt: try PreparationAttempt(), files: [PreparedFile(path: "fixture", byteCount: 7, sha256: Data())]), for: id)
+        } catch {
+            Issue.record(error)
+        }
     }
 }

@@ -19,14 +19,14 @@ Checksum/signature verification
         ↓
 Safe extraction into app-controlled staging
         ↓
-Review Setup
+Show the selected destination on Choose Homebrew
         ↓
-Final Write and Verify Files
+Explicit Write & Verify action
 ```
 
 Recipes are declarative app-defined instructions. They are not executable scripts and must never contain arbitrary code, shell commands, executable hooks, or disk-management operations.
 
-Recipes describe intended staged outputs. They do not directly add, remove, or modify files. File writes are performed only by focused app services: `StagingManager.swift` for app-controlled staging and `SDWriteService.swift` for the final write to the user-approved, validated SD card volume.
+Recipes describe intended staged outputs. They do not directly add, remove, or modify files. File writes are performed only by focused app services: `PreparationAttempt` for app-controlled staging and `SDExportService` for the final write to the user-approved, validated SD card volume.
 
 ## Version 1 Trust Model
 
@@ -176,7 +176,7 @@ The preferred sandbox-compatible model is user selection followed by app validat
 2. The app receives scoped access to that selected volume.
 3. `DiskManager.swift` validates that exact selected mounted volume using Disk Arbitration metadata.
 4. The workflow proceeds only when the selected volume is confirmed as Secure Digital and writable.
-5. `SDWriteService.swift` writes only to that approved volume during Write and Verify Files.
+5. `SDExportService` writes only to that approved volume after an explicit Write & Verify request.
 
 The app must not trust a volume merely because the user selected it. Selection grants scoped filesystem access; Disk Arbitration validation determines eligibility.
 

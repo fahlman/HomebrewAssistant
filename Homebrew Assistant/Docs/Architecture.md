@@ -22,8 +22,7 @@ When a file header and this document disagree, update whichever one is stale. Fo
 ## Vocabulary
 
 - Workflow session: One user run through the app from setup through SD card write completion, cancellation, reset, or app exit.
-- Workflow item: One generated sidebar item in the active workflow session.
-- Fixed workflow step: An app-owned workflow step that is always part of the generated workflow, such as SD card selection or the Homebrew dashboard.
+- Dashboard session owns the active card and preparation state. A temporary sheet validates a candidate before replacing the active card.
 - Built-in workflow: App-owned selectable behavior bundled with the app, such as Wilbrand or HackMii, that may require special trusted handling.
 - Public recipe: A declarative recipe loaded from the signed Homebrew Assistant Recipes catalog.
 - Homebrew option: A selectable dashboard item that may be backed by either a built-in workflow or a public recipe.
@@ -32,6 +31,16 @@ When a file header and this document disagree, update whichever one is stale. Fo
 - Write manifest: The approved write plan describing staged source files and their intended relative destinations on the validated SD card volume.
 - Scoped access: The session-limited filesystem access granted by the user for the selected mounted volume.
 - SD card readiness: The validation result that determines whether a selected mounted volume is eligible for Homebrew Assistant writes.
+
+## Preparation ownership
+
+The dashboard tracks one active operation per option and accepts updates only from that operation. Each operation owns a private temporary directory through `PreparationAttempt`. The executor imports or downloads into it. The `CheckedZIP` reader checks archive paths, including implied directories, before extraction begins. It verifies byte counts and CRCs as the extractor streams regular files to the private directory. The extractor returns a completed file list. Only that result can publish readiness. A deselected option drops its result. No path is recovered from an earlier launch.
+
+## Export ownership
+
+The workflow session binds an explicit write request to the current selection and cancels it if the prepared file list or selected volume becomes invalid. The dashboard retains the prepared files until verified completion. The selection controller confirms current access and supplies fresh volume metadata. Only Debug builds can substitute an app-created temporary directory with a checked filesystem identity.
+
+`SDExportService` checks the manifest, streams copies, and verifies final file hashes. `SDFileTree` traverses by directory descriptor and publishes temporary files with exclusive rename. Choose Homebrew shows progress, errors and cancellation inline. Each ZIP info button reads the validated inventory from the preparation store. The store keeps the inventory after successful verification and releases the staging directory.
 
 ## Core Principles
 
@@ -64,7 +73,7 @@ Preferred dependency flow:
 
     Views
       ↓
-    WorkflowCoordinator / Observable controllers
+    WorkflowSessionController / Observable controllers
       ↓
     Services / Utilities
       ↓
@@ -90,7 +99,7 @@ The app layer should not own workflow business logic, disk operations, scoped SD
 
 ### Core
 
-The core layer owns workflow session state, generated workflow items, fixed workflow steps, dashboard coordination, internal workflow catalog metadata, step state, and shared workflow actions.
+The core layer owns workflow session state, fixed workflow steps, dashboard coordination, internal workflow catalog metadata, step state, and shared workflow actions.
 
 Core types may coordinate user intent and workflow state, but they should not perform risky service work directly. Disk access, validation, preparation, downloads, archive extraction, staging, writing, and ejection should stay behind focused service boundaries when those behaviors exist.
 

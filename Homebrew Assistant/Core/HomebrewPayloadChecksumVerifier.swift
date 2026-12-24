@@ -31,14 +31,7 @@ extension HomebrewPayloadChecksumError: LocalizedError {
     }
 }
 
-protocol HomebrewPayloadChecksumVerifying {
-    func verifyDownloadedPayload(
-        at payloadURL: URL,
-        expectedSHA256: String?
-    ) throws
-}
-
-struct SHA256HomebrewPayloadChecksumVerifier: HomebrewPayloadChecksumVerifying {
+nonisolated struct SHA256HomebrewPayloadChecksumVerifier {
     func verifyDownloadedPayload(
         at payloadURL: URL,
         expectedSHA256: String?
@@ -56,8 +49,14 @@ struct SHA256HomebrewPayloadChecksumVerifier: HomebrewPayloadChecksumVerifying {
             throw HomebrewPayloadChecksumError.invalidExpectedSHA256
         }
 
-        let payloadData = try Data(contentsOf: payloadURL)
-        let actualSHA256 = SHA256.hash(data: payloadData)
+        let file = try FileHandle(forReadingFrom: payloadURL)
+        defer { try? file.close() }
+        var hasher = SHA256()
+        while let chunk = try file.read(upToCount: 64 * 1024), !chunk.isEmpty {
+            try Task.checkCancellation()
+            hasher.update(data: chunk)
+        }
+        let actualSHA256 = hasher.finalize()
             .map { String(format: "%02x", $0) }
             .joined()
         guard actualSHA256 == normalizedExpectedSHA256 else {

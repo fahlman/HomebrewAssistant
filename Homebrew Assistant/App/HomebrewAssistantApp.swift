@@ -14,11 +14,11 @@ internal import SwiftUI
 @main
 struct HomebrewAssistantApp: App {
     var body: some Scene {
-        WindowGroup {
-            ContentView(
-                sessionController: WorkflowSessionController.makeForLaunchEnvironment()
-            )
+        Window("Homebrew Assistant", id: "dashboard") {
+            ContentView()
         }
-        .windowStyle(.hiddenTitleBar)
+        .restorationBehavior(.disabled)
+        .defaultLaunchBehavior(.presented)
+        .defaultSize(width: 740, height: 600)
     }
 }
