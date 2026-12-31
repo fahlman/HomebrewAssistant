@@ -14,73 +14,59 @@
 import Foundation
 
 struct HomebrewPreparationStateStore {
-    private var statusesByOptionID: [HomebrewOption.ID: HomebrewPreparationStatus]
-    private var preparedPayloadURLsByOptionID: [HomebrewOption.ID: URL]
-    private var extractedPayloadDirectoryURLsByOptionID: [HomebrewOption.ID: URL]
-
-    init(
-        statusesByOptionID: [HomebrewOption.ID: HomebrewPreparationStatus] = [:],
-        preparedPayloadURLsByOptionID: [HomebrewOption.ID: URL] = [:],
-        extractedPayloadDirectoryURLsByOptionID: [HomebrewOption.ID: URL] = [:]
-    ) {
-        self.statusesByOptionID = statusesByOptionID
-        self.preparedPayloadURLsByOptionID = preparedPayloadURLsByOptionID
-        self.extractedPayloadDirectoryURLsByOptionID = extractedPayloadDirectoryURLsByOptionID
+    private enum Entry {
+        case status(HomebrewPreparationStatus)
+        case prepared(PreparedHomebrew)
+        case saved([PreparedFile])
     }
+
+    private var entries: [HomebrewOption.ID: Entry] = [:]
 
     subscript(optionID: HomebrewOption.ID) -> HomebrewPreparationStatus {
         get {
-            statusesByOptionID[optionID, default: .notSelected]
+            switch entries[optionID] {
+            case .prepared: .readyToSave
+            case .saved: .saved
+            case .status(let status): status
+            case nil: .notSelected
+            }
         }
         set {
-            statusesByOptionID[optionID] = newValue
+            precondition(newValue != .readyToSave, "Readiness requires a prepared result")
+            if newValue == .saved, case .prepared(let result) = entries[optionID] {
+                // Keep only the inventory for the info button after releasing staging.
+                entries[optionID] = .saved(result.files)
+            } else {
+                entries[optionID] = .status(newValue)
+            }
         }
     }
 
-    mutating func reset() {
-        statusesByOptionID.removeAll()
-        preparedPayloadURLsByOptionID.removeAll()
-        extractedPayloadDirectoryURLsByOptionID.removeAll()
+    mutating func publish(_ result: PreparedHomebrew, for id: HomebrewOption.ID) {
+        entries[id] = .prepared(result)
     }
 
+    func prepared(for id: HomebrewOption.ID) -> PreparedHomebrew? {
+        guard case .prepared(let result) = entries[id] else { return nil }
+        return result
+    }
+
+    func files(for id: HomebrewOption.ID) -> [PreparedFile]? {
+        switch entries[id] {
+        case .prepared(let result): result.files
+        case .saved(let files): files
+        default: nil
+        }
+    }
+
+    mutating func reset() { entries.removeAll() }
+
     mutating func removeStatus(for optionID: HomebrewOption.ID) {
-        statusesByOptionID.removeValue(forKey: optionID)
-        preparedPayloadURLsByOptionID.removeValue(forKey: optionID)
-        extractedPayloadDirectoryURLsByOptionID.removeValue(forKey: optionID)
+        entries.removeValue(forKey: optionID)
     }
 
     mutating func removeStatuses(except allowedOptionIDs: Set<HomebrewOption.ID>) {
-        statusesByOptionID = statusesByOptionID.filter { optionID, _ in
-            allowedOptionIDs.contains(optionID)
-        }
-        preparedPayloadURLsByOptionID = preparedPayloadURLsByOptionID.filter { optionID, _ in
-            allowedOptionIDs.contains(optionID)
-        }
-        extractedPayloadDirectoryURLsByOptionID = extractedPayloadDirectoryURLsByOptionID.filter { optionID, _ in
-            allowedOptionIDs.contains(optionID)
-        }
-    }
-
-    func preparedPayloadURL(for optionID: HomebrewOption.ID) -> URL? {
-        preparedPayloadURLsByOptionID[optionID]
-    }
-
-    mutating func setPreparedPayloadURL(
-        _ payloadURL: URL,
-        for optionID: HomebrewOption.ID
-    ) {
-        preparedPayloadURLsByOptionID[optionID] = payloadURL
-    }
-
-    func extractedPayloadDirectoryURL(for optionID: HomebrewOption.ID) -> URL? {
-        extractedPayloadDirectoryURLsByOptionID[optionID]
-    }
-
-    mutating func setExtractedPayloadDirectoryURL(
-        _ directoryURL: URL,
-        for optionID: HomebrewOption.ID
-    ) {
-        extractedPayloadDirectoryURLsByOptionID[optionID] = directoryURL
+        entries = entries.filter { allowedOptionIDs.contains($0.key) }
     }
 }
 
@@ -97,7 +83,6 @@ nonisolated enum HomebrewPreparationStateTransitionReason: Equatable, Sendable {
     case deselected
     case downloadStarted
     case downloadProgressed
-    case setupCompleted
     case browserOpened
     case generatedArchiveImported
     case generatedArchiveImportCancelled
@@ -107,8 +92,5 @@ nonisolated enum HomebrewPreparationStateTransitionReason: Equatable, Sendable {
     case extractionStarted
     case extractionCompleted
     case extractionFailed
-    case reconciled
-    case saveStarted
     case saveCompleted
-    case saveFailed
 }

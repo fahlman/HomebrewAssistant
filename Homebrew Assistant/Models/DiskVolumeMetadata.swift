@@ -15,6 +15,7 @@ import Foundation
 
 nonisolated struct DiskVolumeMetadata: Equatable, Sendable {
     let volumeURL: URL
+    let volumeUUID: String?
     let localizedName: String?
     let displayName: String
     let protocolName: String?
@@ -28,6 +29,7 @@ nonisolated struct DiskVolumeMetadata: Equatable, Sendable {
 
     init(
         volumeURL: URL,
+        volumeUUID: String? = nil,
         localizedName: String? = nil,
         displayName: String? = nil,
         protocolName: String? = nil,
@@ -40,6 +42,7 @@ nonisolated struct DiskVolumeMetadata: Equatable, Sendable {
         isInternal: Bool? = nil
     ) {
         self.volumeURL = volumeURL
+        self.volumeUUID = volumeUUID
         self.localizedName = localizedName
         self.displayName = displayName ?? localizedName ?? volumeURL.lastPathComponent
         self.protocolName = protocolName

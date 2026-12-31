@@ -126,7 +126,9 @@ struct DriveSelectionPresentation {
         }
 
         switch fileSystemType.lowercased() {
-        case "msdos", "fat32", "ms-dos fat32":
+        case "msdos":
+            return "MS-DOS (FAT)"
+        case "fat32", "ms-dos fat32":
             return "FAT32"
         case "exfat":
             return "EXFAT"

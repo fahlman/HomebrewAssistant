@@ -10,7 +10,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose the homebrew you want to add to your SD card."
+            "value" : "Select homebrew, download it, then write and verify the files on your SD card."
           }
         }
       }
@@ -21,7 +21,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Available Homebrew"
+            "value" : "Choose Homebrew"
           }
         }
       }
@@ -166,25 +166,373 @@
         }
       }
     },
-    "chooseHomebrew.save.button" : {
-      "comment" : "Button title for saving selected homebrew files to the SD card.",
-      "extractionState" : "stale",
+    "chooseHomebrew.import.failed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Save"
+            "value" : "The selected file could not be imported. Choose a new ZIP file."
           }
         }
       }
     },
-    "chooseHomebrew.save.notImplemented" : {
-      "comment" : "Failure explanation shown after Save, while writing to the SD card is not built yet.",
+    "chooseHomebrew.download.failed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saving to the selected SD card is not implemented yet."
+            "value" : "The download could not be verified. Try downloading again."
+          }
+        }
+      }
+    },
+    "chooseHomebrew.extraction.failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The archive could not be prepared. Check the source and try again."
+          }
+        }
+      }
+    },
+    "archive.show" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show ZIP contents"
+          }
+        }
+      }
+    },
+    "archive.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ZIP Contents"
+          }
+        }
+      }
+    },
+    "archive.expanded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expanded size"
+          }
+        }
+      }
+    },
+    "sdSelection.change.button" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Card…"
+          }
+        }
+      }
+    },
+    "sdSelection.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No SD card selected"
+          }
+        }
+      }
+    },
+    "chooseHomebrew.review.available" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available"
+          }
+        }
+      }
+    },
+    "chooseHomebrew.review.files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files"
+          }
+        }
+      }
+    },
+    "chooseHomebrew.review.spaceWarning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The prepared files exceed the available space on this card."
+          }
+        }
+      }
+    },
+    "chooseHomebrew.review.conflict" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two selected items have conflicting file paths."
+          }
+        }
+      }
+    },
+    "sdSelection.simulated.button" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Simulated SD Card"
+          }
+        }
+      }
+    },
+    "sdSelection.simulated.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulated SD Card"
+          }
+        }
+      }
+    },
+    "sdSelection.simulated.help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulation uses a temporary folder. Closing this window or changing the card removes its files."
+          }
+        }
+      }
+    },
+    "sdSelection.simulated.error" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The temporary card is unavailable. Create a new simulated card."
+          }
+        }
+      }
+    },
+    "export.error.unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The selected card is no longer available or its identity changed. Select the card again."
+          }
+        }
+      }
+    },
+    "export.error.unsupported" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS could not confirm FAT32. Choose a FAT32 SD card."
+          }
+        }
+      }
+    },
+    "export.error.invalid" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The prepared files changed or contain an unsupported name. Prepare them again."
+          }
+        }
+      }
+    },
+    "export.error.conflict" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An existing file or folder conflicts with this selection. Choose another card or review its contents in Finder."
+          }
+        }
+      }
+    },
+    "export.error.space" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is not enough confirmed free space for the new files."
+          }
+        }
+      }
+    },
+    "export.error.io" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The copy could not finish. Check the card’s connection, write protection and free space."
+          }
+        }
+      }
+    },
+    "export.error.verification" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The files on the card could not be verified. Check the card before using it."
+          }
+        }
+      }
+    },
+    "export.error.cancelled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writing stopped."
+          }
+        }
+      }
+    },
+    "export.checking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking"
+          }
+        }
+      }
+    },
+    "export.copying" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copying"
+          }
+        }
+      }
+    },
+    "export.verifying" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifying"
+          }
+        }
+      }
+    },
+    "export.explanation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Existing files are never replaced. Matching files are kept and verified."
+          }
+        }
+      }
+    },
+    "export.reviewOnly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This selection includes an item that cannot be written. Only verified downloads are eligible."
+          }
+        }
+      }
+    },
+    "export.cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "export.write" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write & Verify"
+          }
+        }
+      }
+    },
+    "export.success" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All files on the selected card were verified."
+          }
+        }
+      }
+    },
+    "export.partial" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completed files may remain. You can retry with the same card."
+          }
+        }
+      }
+    },
+    "workflow.finished.restart" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Over"
           }
         }
       }
@@ -347,12 +695,12 @@
       }
     },
     "chooseHomebrew.status.readyToSave" : {
-      "comment" : "Status shown on a selected homebrew card when the homebrew option is ready to be saved to the SD card.",
+      "comment" : "Status shown when the prepared files can be reviewed.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ready to save"
+            "value" : "Prepared"
           }
         }
       }
@@ -402,46 +750,13 @@
         }
       }
     },
-    "navigation.back" : {
-      "comment" : "Button title for moving to the previous workflow step.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Back"
-          }
-        }
-      }
-    },
-    "navigation.next" : {
-      "comment" : "Button title for moving to the next workflow step.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next"
-          }
-        }
-      }
-    },
-    "navigation.quit" : {
-      "comment" : "Button title for quitting the app from the first workflow step.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quit"
-          }
-        }
-      }
-    },
     "sdSelection.accessPrompt.message" : {
       "comment" : "Message in the SD access prompt explaining why the app needs scoped access to the selected SD card.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Homebrew Assistant requires access to your SD card. Click Choose SD Card…, select your SD card, then click Open."
+            "value" : "Select the SD card itself in the sidebar, then click Open. Homebrew Assistant needs access to copy files to the card and verify them."
           }
         }
       }
@@ -452,7 +767,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disk Access Required"
+            "value" : "Choose Your SD Card"
           }
         }
       }
@@ -652,7 +967,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Click Next to continue."
+            "value" : "The card is ready to use."
           }
         }
       }
@@ -701,64 +1016,6 @@
         }
       }
     },
-    "workflow.action.startNewWorkflow" : {
-      "comment" : "Button title for clearing the current session and starting over.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start New Workflow"
-          }
-        }
-      }
-    },
-    "workflow.detail.noStepSelected.description" : {
-      "comment" : "Description shown when no workflow step is selected.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select a workflow step to continue."
-          }
-        }
-      }
-    },
-    "workflow.detail.noStepSelected.title" : {
-      "comment" : "Title shown when no workflow step is selected.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Step Selected"
-          }
-        }
-      }
-    },
-    "workflow.fixedStep.chooseHomebrew.title" : {
-      "comment" : "Workflow step title for choosing homebrew components.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose Homebrew"
-          }
-        }
-      }
-    },
-    "workflow.fixedStep.grantDiskAccess.title" : {
-      "comment" : "Workflow step title for granting sandbox disk access to the SD card.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grant Disk Access"
-          }
-        }
-      }
-    },
     "workflow.internal.hackMii.title" : {
       "comment" : "Title for the app-owned HackMii internal workflow.",
       "localizations" : {
@@ -777,90 +1034,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wilbrand"
-          }
-        }
-      }
-    },
-    "workflow.stepStatus.completed" : {
-      "comment" : "Displayed status for a completed workflow step.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Completed"
-          }
-        }
-      }
-    },
-    "workflow.stepStatus.failed" : {
-      "comment" : "Displayed status for a failed workflow step.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Failed"
-          }
-        }
-      }
-    },
-    "workflow.stepStatus.inProgress" : {
-      "comment" : "Displayed status for a workflow step in progress.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In Progress"
-          }
-        }
-      }
-    },
-    "workflow.stepStatus.notStarted" : {
-      "comment" : "Displayed status for a workflow step that has not started.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not Started"
-          }
-        }
-      }
-    },
-    "workflow.stepStatus.prepared" : {
-      "comment" : "Displayed status for a workflow step whose files are prepared in staging.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prepared"
-          }
-        }
-      }
-    },
-    "workflow.stepStatus.preparing" : {
-      "comment" : "Displayed status for a workflow step preparing files.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preparing"
-          }
-        }
-      }
-    },
-    "workflow.stepStatus.unavailable" : {
-      "comment" : "Displayed status for an unavailable workflow step.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unavailable"
           }
         }
       }

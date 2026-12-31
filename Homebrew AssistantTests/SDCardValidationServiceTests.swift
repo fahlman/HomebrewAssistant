@@ -99,7 +99,7 @@ struct SDCardValidationServiceTests {
         #expect(manager.readiness(for: volumeURL) == .ready(metadata))
     }
 
-    @MainActor @Test func internalSecureDigitalMediaCanBeReady() {
+    @MainActor @Test func fixedInternalStorageIsRejected() {
         let volumeURL = URL(fileURLWithPath: "/Volumes/InternalSD")
         let metadata = DiskVolumeMetadata(
             volumeURL: volumeURL,
@@ -112,7 +112,14 @@ struct SDCardValidationServiceTests {
         )
         let manager = SDCardValidationService(metadataProvider: MutableDiskMetadataProvider(metadata: metadata))
 
-        #expect(manager.readiness(for: volumeURL) == .ready(metadata))
+        #expect(manager.readiness(for: volumeURL) == .unavailable(reason: .notSecureDigital, metadata: metadata))
+    }
+
+    @MainActor @Test func requiresMountRoot() {
+        let root = URL(fileURLWithPath: "/Volumes/TestSD")
+        let provider = MutableDiskMetadataProvider(metadata: readySecureDigitalMetadata(for: root))
+        let result = SDCardValidationService(metadataProvider: provider).readiness(for: root.appending(path: "folder"))
+        #expect(result == .unavailable(reason: .metadataUnavailable))
     }
 
     @MainActor @Test func removableEjectableExternalTraitsWithoutSecureDigitalAreNotEnough() {

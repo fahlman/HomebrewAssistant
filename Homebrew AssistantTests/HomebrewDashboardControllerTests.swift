@@ -141,159 +141,6 @@ struct HomebrewDashboardControllerTests {
         #expect(controller.status(for: hackMiiOption) == .readyToDownload)
     }
 
-    @Test func reconciledPreparedStateSelectsRestoredHomebrew() throws {
-        var reconciledStateStore = HomebrewPreparationStateStore()
-        let payloadURL = URL(fileURLWithPath: "/tmp/hackmii.zip")
-        let extractedURL = URL(fileURLWithPath: "/tmp/extracted/builtIn-hackMii")
-        reconciledStateStore[HomebrewOptionID.builtIn(.hackMii)] = .readyToSave
-        reconciledStateStore.setPreparedPayloadURL(
-            payloadURL,
-            for: HomebrewOptionID.builtIn(.hackMii)
-        )
-        reconciledStateStore.setExtractedPayloadDirectoryURL(
-            extractedURL,
-            for: HomebrewOptionID.builtIn(.hackMii)
-        )
-        let controller = HomebrewDashboardController()
-        controller.reconcilePreparedState(
-            using: FakeHomebrewPreparationStateReconciler(
-                reconciledState: ReconciledHomebrewPreparationState(
-                    selectedOptionIDs: [HomebrewOptionID.builtIn(.hackMii)],
-                    preparationStateStore: reconciledStateStore
-                )
-            )
-        )
-        let hackMiiOption = try requireHackMiiOption(in: controller)
-
-        #expect(controller.isSelected(hackMiiOption))
-        #expect(controller.status(for: hackMiiOption) == .readyToSave)
-        #expect(controller.preparedPayloadURL(for: hackMiiOption) == payloadURL)
-        #expect(controller.extractedPayloadDirectoryURL(for: hackMiiOption) == extractedURL)
-        #expect(controller.actionState == .readyToSave)
-    }
-
-    @Test func reconciledPreparedStateDoesNotReselectExplicitlyDeselectedHomebrew() throws {
-        var reconciledStateStore = HomebrewPreparationStateStore()
-        let payloadURL = URL(fileURLWithPath: "/tmp/hackmii.zip")
-        let extractedURL = URL(fileURLWithPath: "/tmp/extracted/builtIn-hackMii")
-        reconciledStateStore[HomebrewOptionID.builtIn(.hackMii)] = .readyToSave
-        reconciledStateStore.setPreparedPayloadURL(
-            payloadURL,
-            for: HomebrewOptionID.builtIn(.hackMii)
-        )
-        reconciledStateStore.setExtractedPayloadDirectoryURL(
-            extractedURL,
-            for: HomebrewOptionID.builtIn(.hackMii)
-        )
-        let reconciler = FakeHomebrewPreparationStateReconciler(
-            reconciledState: ReconciledHomebrewPreparationState(
-                selectedOptionIDs: [HomebrewOptionID.builtIn(.hackMii)],
-                preparationStateStore: reconciledStateStore
-            )
-        )
-        let controller = HomebrewDashboardController()
-        let hackMiiOption = try requireHackMiiOption(in: controller)
-
-        controller.reconcilePreparedState(using: reconciler)
-        deselect(hackMiiOption, in: controller)
-        controller.reconcilePreparedState(using: reconciler)
-
-        #expect(!controller.isSelected(hackMiiOption))
-        #expect(controller.status(for: hackMiiOption) == .notSelected)
-        #expect(controller.preparedPayloadURL(for: hackMiiOption) == nil)
-        #expect(controller.extractedPayloadDirectoryURL(for: hackMiiOption) == nil)
-        #expect(controller.actionState == .nothingSelected)
-
-        // Selecting it again lets reconciliation restore the staged files.
-        select(hackMiiOption, in: controller)
-        controller.reconcilePreparedState(using: reconciler)
-
-        #expect(controller.status(for: hackMiiOption) == .readyToSave)
-        #expect(controller.preparedPayloadURL(for: hackMiiOption) == payloadURL)
-        #expect(controller.extractedPayloadDirectoryURL(for: hackMiiOption) == extractedURL)
-    }
-
-    @Test func reconciledMissingDownloadResetsRestoredDownloadableHomebrew() throws {
-        let controller = HomebrewDashboardController(
-            preparationStateStore: preparationStateStore(
-                optionID: HomebrewOptionID.builtIn(.hackMii),
-                status: .readyToSave
-            ),
-            selectedOptionIDs: [HomebrewOptionID.builtIn(.hackMii)]
-        )
-        let hackMiiOption = try requireHackMiiOption(in: controller)
-
-        controller.reconcilePreparedState(
-            using: FakeHomebrewPreparationStateReconciler(
-                reconciledState: ReconciledHomebrewPreparationState(
-                    selectedOptionIDs: [],
-                    preparationStateStore: HomebrewPreparationStateStore()
-                )
-            )
-        )
-
-        #expect(controller.isSelected(hackMiiOption))
-        #expect(controller.status(for: hackMiiOption) == .readyToDownload)
-        #expect(controller.actionState == .readyToDownload)
-    }
-
-    @Test func reconciledMissingGeneratedArchiveResetsWilbrandSetup() throws {
-        let controller = HomebrewDashboardController(
-            preparationStateStore: preparationStateStore(
-                optionID: HomebrewOptionID.builtIn(.wilbrand),
-                status: .generatedArchiveRequired
-            ),
-            selectedOptionIDs: [HomebrewOptionID.builtIn(.wilbrand)]
-        )
-        let wilbrandOption = try requireWilbrandOption(in: controller)
-
-        controller.reconcilePreparedState(
-            using: FakeHomebrewPreparationStateReconciler(
-                reconciledState: ReconciledHomebrewPreparationState(
-                    selectedOptionIDs: [],
-                    preparationStateStore: HomebrewPreparationStateStore()
-                )
-            )
-        )
-
-        #expect(controller.isSelected(wilbrandOption))
-        #expect(controller.status(for: wilbrandOption) == .setupRequired)
-        #expect(controller.actionState == .needsSetup(optionName: "Wilbrand"))
-    }
-
-    @Test func reconciledCleanupActionsRemoveStaleExtractedPayloads() throws {
-        let extractedURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
-            .appendingPathComponent("builtIn-hackMii", isDirectory: true)
-        try FileManager.default.createDirectory(
-            at: extractedURL,
-            withIntermediateDirectories: true
-        )
-        try Data("stale".utf8).write(
-            to: extractedURL.appendingPathComponent("boot.elf")
-        )
-        let controller = HomebrewDashboardController()
-
-        controller.reconcilePreparedState(
-            using: FakeHomebrewPreparationStateReconciler(
-                reconciledState: ReconciledHomebrewPreparationState(
-                    selectedOptionIDs: [],
-                    preparationStateStore: HomebrewPreparationStateStore(),
-                    cleanupActions: [
-                        .removeStaleExtraction(
-                            optionID: HomebrewOptionID.builtIn(.hackMii),
-                            url: extractedURL
-                        )
-                    ]
-                )
-            )
-        )
-
-        #expect(!FileManager.default.fileExists(atPath: extractedURL.path))
-    }
-
-    // MARK: - Action State
-
     @Test func noSelectedHomebrewHasNothingSelectedActionState() {
         let controller = HomebrewDashboardController()
 
@@ -409,18 +256,6 @@ struct HomebrewDashboardControllerTests {
         )
     }
 
-    @Test func readyToExtractBottomBarUsesExtractAction() {
-        let configuration = HomebrewDashboardActionState.readyToExtract.bottomBarConfiguration(
-            controller: HomebrewDashboardController()
-        )
-
-        expectSingleContextualAction(
-            configuration,
-            titleKey: HomebrewPreparationAction.extract.titleKey,
-            systemImageName: HomebrewPreparationAction.extract.systemImageName
-        )
-    }
-
     @Test func generatedArchiveRequiredBottomBarUsesChooseFileAction() {
         let configuration = HomebrewDashboardActionState.needsGeneratedArchiveFile.bottomBarConfiguration(
             controller: HomebrewDashboardController()
@@ -433,19 +268,7 @@ struct HomebrewDashboardControllerTests {
         )
     }
 
-    @Test func readyToSaveBottomBarUsesSaveAction() {
-        let configuration = HomebrewDashboardActionState.readyToSave.bottomBarConfiguration(
-            controller: HomebrewDashboardController()
-        )
-
-        expectSingleContextualAction(
-            configuration,
-            titleKey: HomebrewPreparationAction.save.titleKey,
-            systemImageName: HomebrewPreparationAction.save.systemImageName
-        )
-    }
-
-    @Test func busyBottomBarHasNoActionsAndCannotGoForward() {
+    @Test func busyBottomBarHasNoActions() {
         let configurations = [
             HomebrewDashboardActionState.downloading,
             .extracting,
@@ -456,8 +279,6 @@ struct HomebrewDashboardControllerTests {
 
         for configuration in configurations {
             #expect(configuration.contextualActions.isEmpty)
-            #expect(configuration.canGoForwardOverride == false)
-            #expect(configuration.defaultAction == nil)
         }
     }
 
@@ -488,6 +309,7 @@ struct HomebrewDashboardControllerTests {
 
     @Test func hackMiiDownloadBecomesAvailableAfterWilbrandImport() async throws {
         let archiveURL = try makeWilbrandArchive()
+        defer { try? FileManager.default.removeItem(at: archiveURL.deletingLastPathComponent()) }
         let controller = wilbrandAndHackMiiController(
             generatedArchiveSelector: FakeGeneratedArchiveSelector(selectedArchiveURL: archiveURL)
         )

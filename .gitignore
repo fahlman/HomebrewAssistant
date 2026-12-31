@@ -34,5 +34,9 @@ Package.resolved
 *.dSYM.zip
 *.dSYM
 
+# Local installer archives
+/WilBrand.zip
+/hackmii_installer_v1.2.zip
+
 # Xcode Cloud / misc
 .swiftpm/

@@ -20,7 +20,7 @@ Each topic should have one source of truth. Other documents may summarize a conc
 
 Homebrew Assistant prepares a user-selected SD card for selected Wii homebrew workflows.
 
-The app does not modify the user’s Mac broadly. It uses sandbox-friendly scoped filesystem access for the SD card volume the user chooses, validates that selected volume as Secure Digital media, prepares selected items in app-controlled staging, shows a reviewable write plan, writes only during the final write step, verifies copied files, and provides clear next-step guidance.
+The app does not modify the user’s Mac broadly. It uses sandbox-friendly scoped filesystem access for the SD card volume the user chooses, validates that selected volume as Secure Digital media, prepares selected items in app-controlled staging, shows the destination and optional ZIP contents on the dashboard, writes only on explicit request, verifies copied files, and provides clear next-step guidance.
 
 ## Goals
 
@@ -32,8 +32,8 @@ The app does not modify the user’s Mac broadly. It uses sandbox-friendly scope
 - Load public recipes from the verified Homebrew Assistant Recipes signed catalog.
 - Keep Wilbrand and HackMii app-owned internal workflows even when presented beside public recipes.
 - Stage all downloads, imports, extraction, validation, and prepared layouts before writing.
-- Review the user-approved, validated SD card volume and write plan before copying files.
-- Copy prepared files only during Write and Verify Files.
+- Show the selected SD card and make prepared file details available before copying.
+- Copy prepared files only when the user chooses Write & Verify.
 - Verify copied files after writing.
 - Present clear success, next-step, and user-initiated eject guidance.
 
@@ -62,24 +62,15 @@ Homebrew Assistant’s preferred filesystem model is user-selected, scoped acces
 
 Detailed user-visible behavior is defined in `Workflow.md`. File ownership for scoped access and disk validation is defined in `Architecture.md`.
 
-### Generated Workflow
+### Single-window workflow
 
-The app uses a generated workflow based on the user’s selected items rather than a fixed sidebar containing every possible recipe.
+Choose Homebrew is the only main window. SD card selection appears in a temporary sheet at launch and when changing cards. After choosing a card, the user selects, downloads, writes and verifies homebrew on the same dashboard. The info button on a prepared ZIP opens its file list on demand. The write action does not depend on opening it. Progress, failure and completion appear inline.
 
-At a high level, the flow is:
-
-1. SD Card Selection
-2. Choose Items
-3. Prepare Selected Items
-4. Review Setup
-5. Write and Verify Files
-6. Success / Next Steps
-
-Detailed step behavior, button behavior, retry behavior, session state, and sidebar behavior are defined in `Workflow.md`.
+Card selection, button behavior, retries and session state are defined in `Workflow.md`.
 
 ### Internal Workflows and Public Recipes
 
-Wilbrand and HackMii are app-owned internal/bootstrap workflows. They may be presented to the user beside public recipes in Choose Items, but they are not public recipes and are not controlled by Homebrew Assistant Recipes updates.
+Wilbrand and HackMii are app-owned internal/bootstrap workflows. They may be presented to the user beside public recipes in Choose Homebrew, but they are not public recipes and are not controlled by Homebrew Assistant Recipes updates.
 
 Public recipes come from the verified Homebrew Assistant Recipes signed catalog and describe only safe app-defined operations.
 
@@ -87,7 +78,7 @@ Detailed trust rules are defined in `RecipeTrustModel.md`. File ownership for in
 
 ### Staging Before Writing
 
-Downloads, imports, extraction, validation, and preparation happen in app-controlled staging. The SD card is not written until the user reviews the write plan and starts Write and Verify Files.
+Downloads, imports, extraction, validation, and preparation happen in app-controlled staging. The SD card is not written until the user chooses Write & Verify on the dashboard.
 
 Detailed workflow behavior is defined in `Workflow.md`. Staging, preparation, archive extraction, and write-service ownership are defined in `Architecture.md`.
 
